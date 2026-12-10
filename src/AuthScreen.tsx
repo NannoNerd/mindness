@@ -28,6 +28,7 @@ function PasswordField({ label, name, autoComplete }: {
   autoComplete: 'current-password' | 'new-password'
 }) {
   const [visible, setVisible] = useState(false)
+  const visibilityLabel = name === 'confirm-password' ? 'senha de confirmação' : label.toLowerCase()
   return (
     <div className="field">
       <label htmlFor={name}>{label}</label>
@@ -46,7 +47,7 @@ function PasswordField({ label, name, autoComplete }: {
           type="button"
           className="icon-button password-toggle"
           onClick={() => setVisible(!visible)}
-          aria-label={visible ? `Ocultar ${label.toLowerCase()}` : `Mostrar ${label.toLowerCase()}`}
+          aria-label={`${visible ? 'Ocultar' : 'Mostrar'} ${visibilityLabel}`}
           aria-pressed={visible}
         >
           <Icon name={visible ? 'eye-slash' : 'eye'} />
