@@ -51,7 +51,7 @@ function EditorActions({ dismiss, busy }: { dismiss: () => void; busy: boolean }
 }
 
 export function PatientEditor({ patient, dismiss, save }: {
-  patient?: Patient
+  patient: Patient | undefined
   dismiss: () => void
   save: (input: PatientInput) => Promise<void>
 }) {
@@ -108,7 +108,7 @@ export function PatientEditor({ patient, dismiss, save }: {
 }
 
 export function SessionEditor({ appointment, date, patients, patientsPending, patientsError, dismiss, addPatient, save }: {
-  appointment?: Appointment
+  appointment: Appointment | undefined
   date: string
   patients: Patient[]
   patientsPending: boolean

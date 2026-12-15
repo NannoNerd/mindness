@@ -24,14 +24,19 @@ Abra o endereço exibido no terminal e clique em **Explorar demonstração**. Os
 
 O fuso padrão é `America/Sao_Paulo`. Se o consultório operar em outro fuso, defina `VITE_MINDNESS_TIME_ZONE` antes da compilação.
 
-## Hospedagem na Lovable Cloud
+## Sincronização com a Lovable
 
-Use um projeto Lovable com sincronização Git e envie o código do Mindness para a branch ativa do repositório vinculado. Na configuração inicial, a Lovable cria o repositório de sincronização a partir de um projeto Lovable existente. O GitHub `NannoNerd/mindness` pode continuar como repositório de origem, com as versões encaminhadas para o repositório vinculado. [Sincronização com o GitHub](https://docs.lovable.dev/integrations/github)
+Este repositório contém a versão Vite do Mindness. O projeto na Lovable usa os mesmos componentes React dentro de uma rota TanStack Start. A conexão inicial em **More → Developer → Git → GitHub → Connect** cria outro repositório. A Lovable sincroniza apenas a branch ativa do repositório apontado pelo painel. [Como funciona o Git Sync](https://docs.lovable.dev/integrations/github)
 
-1. Em **More → Database**, habilite o backend do projeto. Em **Manage → SQL editor**, execute a migração inicial uma vez. [SQL da migração](supabase/migrations/20261210000000_mindness.sql)
-2. Confira os valores públicos `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` no `.env` do projeto Lovable. Preserve os valores fornecidos pelo backend quando sincronizar o código. Use somente a chave publicável ou `anon` no cliente.
-3. Em **More → Users → Settings**, habilite **Email**, desative o cadastro público e usuários anônimos e configure a senha mínima de 10 caracteres. Adicione a URL publicada em **Site URL** e o endereço correspondente com `/?recuperar=1` em **Redirect URLs**. A redefinição por e-mail usa o mesmo navegador que fez a solicitação.
-4. Em **Users → Add user → Create new user**, crie a conta do profissional no painel. Para exibir o nome no console, defina `full_name` nos metadados quando disponível.
-5. Publique e verifique o acesso com uma conta de teste. A sincronização de código e o deploy funcionam fora do chat de geração. O uso do backend segue a medição de consumo da Lovable Cloud. [Uso e custos da Lovable Cloud](https://docs.lovable.dev/features/project-usage)
+Para editar pelo Codex e atualizar a prévia na Lovable, trabalhe no repositório indicado em **View on GitHub**. Confira a branch ativa, teste e envie os commits para ela. Confirme o mesmo commit nos dois serviços. Alterações feitas apenas nesta versão Vite ou na demonstração do Sites ficam separadas. Publicar uma versão para o público é uma operação independente.
+
+## Banco e primeiro acesso
+
+O projeto Mindness na Lovable Cloud já recebeu a [migração inicial](supabase/migrations/20261210000000_mindness.sql). Aplique esse arquivo somente em bancos novos. O Git Sync transporta o código e os arquivos de migração. As alterações de estrutura precisam ser aplicadas no banco separadamente. Preserve as configurações de ambiente geradas pela Lovable e mantenha dados de pacientes e segredos fora do Git.
+
+1. Em **More → Users → Settings**, mantenha **Email** ativo e os cadastros públicos e anônimos desativados. Confira a senha mínima de 10 caracteres.
+2. Em **Users → Add user → Create new user**, crie a conta do profissional. O campo de metadados `full_name` identifica o profissional na interface.
+3. Quando definir o domínio, configure **Site URL** e adicione a URL com `/?recuperar=1` em **Redirect URLs**. A recuperação usa o mesmo navegador que iniciou o pedido.
+4. Antes de usar dados reais, valide o login, a recuperação de senha e a persistência com uma conta de teste. Revise a região de armazenamento e as permissões de acesso ao projeto. [Uso e custos da Lovable Cloud](https://docs.lovable.dev/features/project-usage)
 
 `npm run build` verifica os tipos e compila a aplicação para `dist/`.

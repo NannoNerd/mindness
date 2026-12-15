@@ -1,6 +1,6 @@
 import { formatInTimeZone, fromZonedTime } from 'date-fns-tz'
 
-export const practiceTimeZone = import.meta.env.VITE_MINDNESS_TIME_ZONE || 'America/Sao_Paulo'
+export const practiceTimeZone = import.meta.env['VITE_MINDNESS_TIME_ZONE'] || 'America/Sao_Paulo'
 
 const longDate = new Intl.DateTimeFormat('pt-BR', {
   weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC',

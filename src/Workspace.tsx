@@ -8,7 +8,7 @@ import { Patients } from './Patients'
 import { Avatar, Brand, Icon } from './ui'
 import { useResource } from './useResource'
 
-type Editor = { kind: 'session'; date: string; appointment?: Appointment } | { kind: 'patient'; patient?: Patient }
+type Editor = { kind: 'session'; date: string; appointment?: Appointment } | { kind: 'patient'; patient: Patient | undefined }
 
 export function Workspace({ name, email, data, demo = false, signOut }: {
   name: string

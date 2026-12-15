@@ -20,7 +20,7 @@ export function createDemo(): PracticeData {
     const startsAt = atTime(day, time)
     return {
       id: `demo-${index + 1}`,
-      patient_id: patients[index].id,
+      patient_id: patients[index]!.id,
       starts_at: startsAt.toISOString(),
       ends_at: new Date(startsAt.getTime() + 50 * 60_000).toISOString(),
       status,

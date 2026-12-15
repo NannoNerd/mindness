@@ -61,7 +61,7 @@ export function AuthScreen({ loading, recovering, badRecoveryLink, startDemo, fi
   loading: boolean
   recovering: boolean
   badRecoveryLink: boolean
-  startDemo?: () => void
+  startDemo: (() => void) | undefined
   finishRecovery: (signedIn: boolean) => Promise<void>
 }) {
   const [mode, setMode] = useState<Exclude<Mode, 'new-password'>>(badRecoveryLink ? 'request-reset' : 'login')

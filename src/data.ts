@@ -22,8 +22,8 @@ interface Database {
 }
 
 function createBackend() {
-  const url = import.meta.env.VITE_SUPABASE_URL
-  const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY
+  const url = import.meta.env['VITE_SUPABASE_URL']
+  const key = import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY'] || import.meta.env['VITE_SUPABASE_ANON_KEY']
   if (!url || !key) return null
   try {
     return createClient<Database>(url, key, { auth: { flowType: 'pkce' } })

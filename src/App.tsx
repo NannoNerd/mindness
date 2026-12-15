@@ -65,6 +65,6 @@ export function App() {
   }
 
   const metadata = session.user.user_metadata
-  const name = typeof metadata.full_name === 'string' ? metadata.full_name.trim() : ''
-  return <Workspace key={session.user.id} data={practiceData} name={name} email={session.user.email} signOut={signOut} />
+  const name = typeof metadata['full_name'] === 'string' ? metadata['full_name'].trim() : ''
+  return <Workspace key={session.user.id} data={practiceData} name={name} {...(session.user.email ? { email: session.user.email } : {})} signOut={signOut} />
 }

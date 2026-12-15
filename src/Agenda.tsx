@@ -8,7 +8,7 @@ import { Avatar, EmptyState, Icon, Loading, Status } from './ui'
 
 export function SessionRow({ appointment, patient, onOpen, showDay = false }: {
   appointment: Appointment
-  patient?: Patient
+  patient: Patient | undefined
   onOpen: (appointment: Appointment) => void
   showDay?: boolean
 }) {
@@ -111,7 +111,7 @@ export function Agenda({ week, today, selectedDay, appointments, patients, pendi
       ) : pending && !appointments.length ? (
         <div className="card"><Loading label="Carregando agenda…" /></div>
       ) : !visible.length ? (
-        <div className="card"><EmptyState icon="calendar4-week" title={selectedDay ? 'Nenhuma sessão neste dia' : 'Nenhuma sessão nesta semana'} copy={status !== 'all' ? 'Experimente mudar o filtro de situação.' : undefined} /></div>
+        <div className="card"><EmptyState icon="calendar4-week" title={selectedDay ? 'Nenhuma sessão neste dia' : 'Nenhuma sessão nesta semana'} {...(status !== 'all' ? { copy: 'Experimente mudar o filtro de situação.' } : {})} /></div>
       ) : (
         <div className="agenda-days">
           {visible.map(({ day, sessions }) => (
