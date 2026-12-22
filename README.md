@@ -6,14 +6,14 @@ Os dados de cada profissional ficam vinculados à sua conta. O banco aplica pol�
 
 ## Prévia com dados fictícios
 
-Use Node.js 22.12 ou superior para iniciar a prévia.
+Use Node.js 22.18 ou superior para iniciar a prévia e executar os testes.
 
 ```sh
 npm ci
 npm run demo -- --port 3000
 ```
 
-Abra o endereço exibido no terminal e clique em **Explorar demonstração**. Os dados ficam na memória da página e são descartados ao sair. A opção de demonstração existe apenas no servidor de desenvolvimento iniciado por `npm run demo`.
+Abra o endereço exibido no terminal e clique em **Explorar demonstração**. Os dados ficam na memória da página e são descartados ao sair. A opção de demonstração existe apenas no servidor local iniciado por `npm run demo`, que ignora a conexão com o banco.
 
 ## Login e banco em desenvolvimento
 
@@ -24,19 +24,27 @@ Abra o endereço exibido no terminal e clique em **Explorar demonstração**. Os
 
 O fuso padrão é `America/Sao_Paulo`. Se o consultório operar em outro fuso, defina `VITE_MINDNESS_TIME_ZONE` antes da compilação.
 
-## Sincronização com a Lovable
+## Dados compartilhados entre o Sites e a Lovable
+
+As duas interfaces usam o mesmo projeto Lovable Cloud. Entre com a mesma conta profissional nos dois endereços. A autenticação do ChatGPT controla quem consegue abrir o Sites, e a autenticação do Mindness controla os dados do consultório. Cada endereço mantém sua própria sessão de login.
+
+O banco inclui `patients` e `sessions` na publicação `supabase_realtime`. A interface escuta as alterações filtradas pelo profissional, agrupa eventos próximos e consulta novamente os dados com as políticas de acesso da conta. Ao reconectar ou voltar à janela, o app busca as alterações pendentes. Enquanto o canal estiver indisponível, uma janela visível com rede consulta os dados a cada 15 segundos.
+
+Para verificar a integração, use uma conta de teste. Crie um paciente fictício em uma tela, confira a outra, agende uma sessão na segunda e confira a primeira sem recarregar. Recarregue ambas para conferir a persistência. A conta de outro profissional deve ter uma agenda independente. O comando `npm test` simula os eventos e as reconexões sem acessar o banco.
+
+## Código e publicação
 
 Este repositório contém a versão Vite do Mindness. O projeto na Lovable usa os mesmos componentes React dentro de uma rota TanStack Start. A conexão inicial em **More → Developer → Git → GitHub → Connect** cria outro repositório. A Lovable sincroniza apenas a branch ativa do repositório apontado pelo painel. [Como funciona o Git Sync](https://docs.lovable.dev/integrations/github)
 
-Para editar pelo Codex e atualizar a prévia na Lovable, trabalhe no repositório indicado em **View on GitHub**. Confira a branch ativa, teste e envie os commits para ela. Confirme o mesmo commit nos dois serviços. Alterações feitas apenas nesta versão Vite ou na demonstração do Sites ficam separadas. Publicar uma versão para o público é uma operação independente.
+Para editar pelo Codex e atualizar a prévia na Lovable, trabalhe no repositório indicado em **View on GitHub**. Confira a branch ativa, teste e envie os commits para ela. Confirme o mesmo commit nos dois serviços. Para atualizar o Sites, mantenha os mesmos arquivos compartilhados de `src/` e `public/`, compile com a mesma URL e chave publicável e publique no Site existente. A versão Vite usa `src/main.tsx` e a Lovable usa `src/routes/index.tsx`. Alterar o código ou publicar uma versão em uma plataforma não substitui a publicação na outra.
 
 ## Banco e primeiro acesso
 
-O projeto Mindness na Lovable Cloud já recebeu a [migração inicial](supabase/migrations/20261210000000_mindness.sql). Aplique esse arquivo somente em bancos novos. O Git Sync transporta o código e os arquivos de migração. As alterações de estrutura precisam ser aplicadas no banco separadamente. Preserve as configurações de ambiente geradas pela Lovable e mantenha dados de pacientes e segredos fora do Git.
+O projeto Mindness na Lovable Cloud já recebeu a [migração inicial](supabase/migrations/20261210000000_mindness.sql) e a [configuração do Realtime](supabase/migrations/20261222000000_practice_realtime.sql). Aplique essas migrações somente em bancos novos. O Git Sync transporta o código e os arquivos de migração. As alterações de estrutura precisam ser aplicadas no banco separadamente. Preserve as configurações de ambiente geradas pela Lovable e mantenha dados de pacientes e segredos fora do Git.
 
 1. Em **More → Users → Settings**, mantenha **Email** ativo e os cadastros públicos e anônimos desativados. Confira a senha mínima de 10 caracteres.
 2. Em **Users → Add user → Create new user**, crie a conta do profissional. O campo de metadados `full_name` identifica o profissional na interface.
-3. Quando definir o domínio, configure **Site URL** e adicione a URL com `/?recuperar=1` em **Redirect URLs**. A recuperação usa o mesmo navegador que iniciou o pedido.
+3. Quando definir o domínio, configure **Site URL** e adicione os endereços exatos de retorno da Lovable e do Sites com `/?recuperar=1` em **More → Users → Settings → Advanced → Redirect URLs**. A recuperação usa o mesmo navegador que iniciou o pedido.
 4. Antes de usar dados reais, valide o login, a recuperação de senha e a persistência com uma conta de teste. Revise a região de armazenamento e as permissões de acesso ao projeto. [Uso e custos da Lovable Cloud](https://docs.lovable.dev/features/project-usage)
 
 `npm run build` verifica os tipos e compila a aplicação para `dist/`.

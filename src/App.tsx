@@ -49,7 +49,7 @@ export function App() {
     return <Workspace data={demo} name="Marina Duarte" demo signOut={async () => setDemo(null)} />
   }
 
-  const resetLink = new URLSearchParams(window.location.search).has('recuperar')
+  const resetLink = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('recuperar')
   const showRecovery = Boolean(session && (recovering || resetLink))
   if (!session || showRecovery || !practiceData) {
     return (
@@ -66,5 +66,5 @@ export function App() {
 
   const metadata = session.user.user_metadata
   const name = typeof metadata['full_name'] === 'string' ? metadata['full_name'].trim() : ''
-  return <Workspace key={session.user.id} data={practiceData} name={name} {...(session.user.email ? { email: session.user.email } : {})} signOut={signOut} />
+  return <Workspace key={session.user.id} ownerId={session.user.id} data={practiceData} name={name} {...(session.user.email ? { email: session.user.email } : {})} signOut={signOut} />
 }

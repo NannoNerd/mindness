@@ -27,6 +27,6 @@ export function useResource<T>(load: (signal: AbortSignal) => Promise<T>, revisi
   return {
     data: matching?.data,
     error: current?.error ?? false,
-    pending: enabled && !current,
+    pending: enabled && !current && matching?.data === undefined,
   }
 }

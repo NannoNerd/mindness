@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Agenda } from './Agenda'
+import { backend } from './data'
+import { watchPractice } from './live'
 import { addDays, atTime, dayOf, startOfWeek } from './dates'
 import { PatientEditor, SessionEditor } from './Editors'
 import { pages, type Appointment, type Page, type Patient, type PracticeData } from './model'
@@ -10,9 +12,10 @@ import { useResource } from './useResource'
 
 type Editor = { kind: 'session'; date: string; appointment?: Appointment } | { kind: 'patient'; patient: Patient | undefined }
 
-export function Workspace({ name, email, data, demo = false, signOut }: {
+export function Workspace({ name, email, ownerId, data, demo = false, signOut }: {
   name: string
   email?: string
+  ownerId?: string
   data: PracticeData
   demo?: boolean
   signOut: () => Promise<void>
@@ -28,6 +31,15 @@ export function Workspace({ name, email, data, demo = false, signOut }: {
   const [confirmation, setConfirmation] = useState('')
   const [signingOut, setSigningOut] = useState(false)
   const [signOutError, setSignOutError] = useState(false)
+  const [connected, setConnected] = useState<boolean | null>(null)
+
+  useEffect(() => {
+    if (!backend || !ownerId || demo) return
+    return watchPractice(backend, ownerId, (scope) => {
+      if (scope !== 'sessions') setPatientRevision((revision) => revision + 1)
+      if (scope !== 'patients') setSessionRevision((revision) => revision + 1)
+    }, setConnected)
+  }, [ownerId, demo])
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 60_000)
@@ -125,9 +137,9 @@ export function Workspace({ name, email, data, demo = false, signOut }: {
           <div className="breadcrumbs">
             <span>Consultório</span><Icon name="chevron-right" /><strong>{pageTitle}</strong>
           </div>
-          <div className={`workspace-access ${demo ? 'is-demo' : ''}`}>
-            <Icon name={demo ? 'beaker' : 'shield-lock'} />
-            {demo ? 'Dados fictícios' : 'Espaço privado'}
+          <div className={`workspace-access ${demo ? 'is-demo' : ''}`} role="status">
+            <Icon name={demo ? 'beaker' : connected === false ? 'arrow-repeat' : 'shield-lock'} />
+            {demo ? 'Dados fictícios' : connected === false ? 'Reconectando…' : connected ? 'Tempo real' : 'Espaço privado'}
           </div>
           <button className="icon-button mobile-sign-out" aria-label={demo ? 'Sair da demonstração' : 'Sair da conta'} onClick={handleSignOut} disabled={signingOut}>
             <Icon name="box-arrow-right" />
