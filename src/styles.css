@@ -172,9 +172,9 @@ input[type='checkbox'] { width: 17px; height: 17px; accent-color: var(--forest);
 select { padding-right: 25px; }
 .field-with-icon { display: flex; align-items: center; position: relative; }
 .field-with-icon > .bi { position: absolute; left: 13px; color: var(--muted); pointer-events: none; }
-.field-with-icon input { width: 100%; padding-left: 38px; }
+.field-with-icon input:not([type='checkbox']) { width: 100%; padding-left: 38px; }
 .auth-form input { min-height: 47px; }
-.auth-form #password, .auth-form #confirm-password { padding-right: 44px; }
+.auth-form #password, .auth-form #confirm-password, .auth-form #current-password { padding-right: 44px; }
 .password-toggle { position: absolute; right: 5px; }
 .notice {
   display: flex;
@@ -241,12 +241,27 @@ select { padding-right: 25px; }
 .nav-item[aria-current='page'] { border-color: #4b6756; background: #38564a; color: #fffdf5; font-weight: 690; }
 .nav-item[aria-current='page'] .bi { color: #dbe6ce; }
 .sidebar :focus-visible { outline-color: #c8d9ae; }
-.sidebar-footer { margin-top: auto; padding-top: 22px; }
-.sidebar-account { display: flex; align-items: center; min-width: 0; gap: 10px; padding: 15px 3px 11px; border-top: 1px solid #4d6656; }
-.sidebar-account > div { min-width: 0; }
-.sidebar-account strong, .sidebar-account div > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sidebar-account strong { font-size: .82rem; font-weight: 690; }
-.sidebar-account div > span { margin-top: 3px; color: #c1d0c0; font-size: .7rem; }
+.sidebar-footer { margin-top: auto; }
+.sidebar-account + .sidebar-footer { margin-top: 3px; }
+.sidebar-account {
+  display: flex;
+  align-items: center;
+  margin-top: auto;
+  min-width: 0;
+  gap: 9px;
+  padding: 11px 7px;
+  border: 1px solid #466255;
+  border-radius: 11px;
+  background: #28453a;
+  color: inherit;
+  text-align: left;
+}
+.sidebar-account:hover { background: #38564a; border-color: #769080; }
+.sidebar-identity { flex: 1; min-width: 0; }
+.sidebar-identity > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-identity strong { font-size: .82rem; font-weight: 690; }
+.sidebar-identity > span { margin-top: 3px; color: #d3dfd1; font-size: .7rem; }
+.sidebar-account > .bi { font-size: .72rem; color: #d3dfd1; }
 .sign-out {
   display: flex;
   width: 100%;
@@ -287,6 +302,21 @@ select { padding-right: 25px; }
 .page-heading h1 { font-family: var(--serif); font-size: clamp(3rem, 4.4vw, 4.6rem); line-height: 1; font-weight: 400; letter-spacing: -.025em; overflow-wrap: anywhere; }
 .page-heading > button { margin-bottom: 2px; }
 .page-date { margin: 0 0 7px 2px; color: var(--muted); font-size: .84rem; font-weight: 600; }
+
+.patient-account span { overflow: hidden; text-overflow: ellipsis; }
+.account-page .topbar { min-height: 76px; }
+.account-content { max-width: 1020px; padding-top: clamp(28px, 5vh, 60px); }
+.account-content h1:focus { outline: none; }
+.account-grid { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 22px; }
+.account-form { display: flex; flex-direction: column; gap: 19px; padding: clamp(20px, 2.6vw, 32px); }
+.account-form h2 { display: flex; align-items: center; gap: 10px; font-size: 1.12rem; letter-spacing: -.02em; }
+.account-form h2 .bi { color: var(--forest); font-size: 1.25rem; }
+.account-identity { display: flex; align-items: center; gap: 14px; border-block: 1px solid var(--line); padding-block: 19px; }
+.account-identity .avatar { flex-basis: 48px; height: 48px; font-size: .95rem; }
+.account-identity div { overflow-wrap: anywhere; font-size: .98rem; }
+.account-identity div span { display: block; color: var(--muted); margin-top: 3px; font-size: .83rem; }
+.account-form fieldset { display: grid; gap: 16px; min-width: 0; margin: 0; padding: 0; border: none; }
+.account-hint { color: var(--muted); font-size: .78rem; margin-top: -10px; }
 
 .next-session {
   position: relative;
@@ -506,12 +536,13 @@ select { padding-right: 25px; }
 @media (max-width: 850px) {
   :root { --content-pad: 22px; }
   .workspace { display: block; }
-  .sidebar { position: static; height: auto; padding: 10px var(--content-pad) 0; }
-  .sidebar-brand { padding: 3px 0 7px; }
+  .sidebar { position: static; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 12px; height: auto; padding: 10px var(--content-pad) 0; }
+  .sidebar-brand { padding: 3px 0; }
   .sidebar .brand-mark { width: 31px; height: 31px; border-radius: 8px; font-size: 27px; }
   .sidebar .brand-word { font-size: 24px; }
   .sidebar-footer, .nav-label { display: none; }
-  .side-nav { display: flex; margin: 6px 0 9px; }
+  .sidebar-account { grid-area: 1 / 2; justify-self: end; margin: 0; width: min(100%, 238px); min-height: 44px; padding: 5px 7px; gap: 6px; }
+  .side-nav { grid-column: 1 / -1; display: flex; margin: 6px 0 9px; }
   .nav-item { min-height: 38px; padding: 0 11px; gap: 8px; font-size: .81rem; }
   .nav-item .bi { font-size: .9rem; }
   .topbar { min-height: 45px; }
@@ -523,6 +554,9 @@ select { padding-right: 25px; }
 }
 
 @media (max-width: 690px) {
+  .account-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .account-form input:not([type='checkbox']) { font-size: 1rem; }
+  .account-page .topbar { min-height: 66px; }
   .auth-layout { padding: 0; grid-template-columns: minmax(0, 1fr); }
   .auth-main { min-height: 100svh; padding: 19px max(21px, env(safe-area-inset-left)) 19px; }
   .auth-content { padding-block: 33px; }
@@ -538,6 +572,7 @@ select { padding-right: 25px; }
 @media (max-width: 500px) {
   :root { --content-pad: 13px; }
   .sidebar { padding-top: 9px; }
+  .sidebar-account .avatar { display: none; }
   .side-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .nav-item { justify-content: center; padding: 0 5px; gap: 6px; white-space: nowrap; font-size: .75rem; }
   .topbar { gap: 7px; }

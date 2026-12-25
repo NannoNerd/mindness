@@ -1,5 +1,6 @@
 export type SessionStatus = 'scheduled' | 'completed' | 'canceled'
 export type SessionFormat = 'in_person' | 'online'
+export type UserRole = 'admin' | 'doctor' | 'patient'
 
 export type PatientInput = {
   name: string
@@ -22,6 +23,10 @@ export type SessionInput = {
 
 export interface Appointment extends SessionInput {
   id: string
+}
+
+export function canManagePractice(role: UserRole | null | undefined): role is 'admin' | 'doctor' {
+  return role === 'admin' || role === 'doctor'
 }
 
 export type Page = 'overview' | 'agenda' | 'patients'

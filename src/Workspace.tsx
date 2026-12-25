@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { AccountScreen } from './AccountScreen'
+import type { Account } from './account'
 import { Agenda } from './Agenda'
 import { backend } from './data'
 import { watchPractice } from './live'
@@ -12,14 +14,14 @@ import { useResource } from './useResource'
 
 type Editor = { kind: 'session'; date: string; appointment?: Appointment } | { kind: 'patient'; patient: Patient | undefined }
 
-export function Workspace({ name, email, ownerId, data, demo = false, signOut }: {
-  name: string
-  email?: string
-  ownerId?: string
+export function Workspace({ account, data, demo = false, signOut }: {
+  account: Account
   data: PracticeData
   demo?: boolean
   signOut: () => Promise<void>
 }) {
+  const { name, email } = account
+  const [inAccount, setInAccount] = useState(false)
   const [now, setNow] = useState(() => new Date())
   const [page, setPage] = useState<Page>('overview')
   const [agenda, setAgenda] = useState<{ week: string; day: string | null }>(() => ({
@@ -34,12 +36,12 @@ export function Workspace({ name, email, ownerId, data, demo = false, signOut }:
   const [connected, setConnected] = useState<boolean | null>(null)
 
   useEffect(() => {
-    if (!backend || !ownerId || demo) return
-    return watchPractice(backend, ownerId, (scope) => {
+    if (!backend || demo) return
+    return watchPractice(backend, (scope) => {
       if (scope !== 'sessions') setPatientRevision((revision) => revision + 1)
       if (scope !== 'patients') setSessionRevision((revision) => revision + 1)
     }, setConnected)
-  }, [ownerId, demo])
+  }, [demo])
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 60_000)
@@ -63,7 +65,6 @@ export function Workspace({ name, email, ownerId, data, demo = false, signOut }:
   const sessions = useResource(loadSessions, sessionRevision, page !== 'patients')
   const next = useResource(loadNext, sessionRevision, page === 'overview')
   const byId = useMemo(() => new Map(patients.data?.map((patient) => [patient.id, patient])), [patients.data])
-  const identity = name || email || 'Profissional'
   const pageTitle = pages.find(({ id }) => id === page)?.label
 
   function navigate(destination: Page) {
@@ -104,6 +105,10 @@ export function Workspace({ name, email, ownerId, data, demo = false, signOut }:
     }
   }
 
+  if (inAccount && !demo) {
+    return <AccountScreen account={account} onBack={() => setInAccount(false)} />
+  }
+
   return (
     <div className="workspace">
       <a href="#main-content" className="skip-link">Ir para o conteúdo</a>
@@ -117,14 +122,24 @@ export function Workspace({ name, email, ownerId, data, demo = false, signOut }:
             </button>
           ))}
         </nav>
+        {!demo && (
+          <button
+            type="button"
+            className="sidebar-account"
+            title="Minha conta"
+            aria-label={`Minha conta, ${name}, ${email}`}
+            onClick={() => setInAccount(true)}
+            disabled={signingOut}
+          >
+            <Avatar name={name} />
+            <span className="sidebar-identity">
+              <strong>{name}</strong>
+              <span>{email || 'Minha conta'}</span>
+            </span>
+            <Icon name="chevron-right" />
+          </button>
+        )}
         <div className="sidebar-footer">
-          <div className="sidebar-account">
-            <Avatar name={identity} />
-            <div>
-              <strong>{identity}</strong>
-              <span>{name && email ? email : 'Conta profissional'}</span>
-            </div>
-          </div>
           <button className="sign-out" onClick={handleSignOut} disabled={signingOut}>
             <Icon name="box-arrow-right" />
             <span>{demo ? 'Sair da demonstração' : signingOut ? 'Saindo…' : 'Sair da conta'}</span>

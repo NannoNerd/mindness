@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
-import type { PracticeData, SessionInput, PatientInput } from './model'
+import type { PracticeData, SessionInput, PatientInput, UserRole } from './model'
 
 type OwnedRow<Input> = Input & { id: string; owner_id: string; created_at: string }
 
@@ -10,11 +10,19 @@ type Table<Input> = {
   Relationships: []
 }
 
+type RoleTable = {
+  Row: { id: string; user_id: string; role: UserRole; created_at: string }
+  Insert: { id?: string; user_id: string; role: UserRole; created_at?: string }
+  Update: { role?: UserRole }
+  Relationships: []
+}
+
 interface Database {
   public: {
     Tables: {
       patients: Table<PatientInput>
       sessions: Table<SessionInput>
+      user_roles: RoleTable
     }
     Views: Record<never, never>
     Functions: Record<never, never>
@@ -91,3 +99,11 @@ export function createPracticeData(client: NonNullable<typeof backend>): Practic
 }
 
 export const practiceData = backend ? createPracticeData(backend) : null
+
+export async function readUserRole(userId: string, signal: AbortSignal): Promise<UserRole | null> {
+  if (!backend) return null
+  const { data, error } = await backend.from('user_roles')
+    .select('role').eq('user_id', userId).abortSignal(signal).maybeSingle()
+  if (error) throw error
+  return data?.role ?? null
+}

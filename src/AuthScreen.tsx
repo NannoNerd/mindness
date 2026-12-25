@@ -22,7 +22,7 @@ const copy = {
   },
 } satisfies Record<Mode, { title: string; description: string; button: string }>
 
-function PasswordField({ label, name, autoComplete }: {
+export function PasswordField({ label, name, autoComplete }: {
   label: string
   name: string
   autoComplete: 'current-password' | 'new-password'

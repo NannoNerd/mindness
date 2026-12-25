@@ -4,10 +4,9 @@ type TableName = 'patients' | 'sessions'
 type Backend = NonNullable<typeof backend>
 
 // Treat notifications only as invalidations. The queries behind each view still
-// run with the professional's session and the database's row-level policies.
+// run with the signed-in role and the database's row-level policies.
 export function watchPractice(
   client: Backend,
-  ownerId: string,
   refresh: (scope: TableName | 'all') => void,
   setConnected: (connected: boolean) => void,
 ) {
@@ -41,11 +40,10 @@ export function watchPractice(
   }
   function offline() { connection(false) }
 
-  const filter = 'owner_id=eq.' + ownerId
   const channel = client.channel('practice-' + crypto.randomUUID())
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'patients', filter },
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'patients' },
       () => enqueue('patients'))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'sessions', filter },
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'sessions' },
       () => enqueue('sessions'))
     .subscribe((status) => connection(status === 'SUBSCRIBED'))
 
