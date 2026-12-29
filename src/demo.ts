@@ -65,6 +65,7 @@ export function createDemo(): PracticeData {
       if (index < 0) sessions.push(session)
       else sessions[index] = session
       sessions.sort((a, b) => a.starts_at.localeCompare(b.starts_at))
+      return session
     },
   }
 }

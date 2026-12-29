@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { capitalized, dayOf, describeShortDay, describeTimeRange } from '../dates'
 import { Brand, Icon } from '../ui'
 import { canOpen, guestLink, stopwatch, type Host } from './protocol'
-import { recordingFormat } from './recording'
+import { TranscriptPanel } from './TranscriptPanel'
 import { SummaryPanel } from './SummaryPanel'
 import { useVisit } from './useVisit'
 import './visit.css'
@@ -28,71 +28,6 @@ function Feed({ stream, own, hidden }: { stream: MediaStream; own: boolean; hidd
       {hidden && <span className="feed-off"><Icon name="camera-video-off" /> Câmera desligada</span>}
       {blocked && <button className="button button-secondary play-feed" onClick={play}>Ativar áudio e vídeo</button>}
     </div>
-  )
-}
-
-function RecordingControls({ call, doctor }: { call: Call; doctor: boolean }) {
-  const prompt = useRef<HTMLElement>(null)
-  useEffect(() => {
-    if (!doctor && call.consent === 'requested') prompt.current?.scrollIntoView({ block: 'nearest' })
-  }, [doctor, call.consent])
-  const { consent, changeConsent, writing, connected, file, downloaded } = call
-  const requesting = consent === 'requested'
-  if (!doctor && !['requested','allowed','recording'].includes(consent)) return null
-  if (!connected && !writing && !file && !call.recordNotice) return null
-  return (
-    <section ref={prompt} className="card visit-panel consent-panel" aria-label="Gravação local" aria-live="polite">
-      <h2><Icon name="record-circle" /> {consent === 'recording' ? 'Gravação em andamento' : 'Gravação local'}</h2>
-      {connected && (doctor ? (
-        <>
-          {!recordingFormat() ? <p>Este navegador não permite gravar. Use Chrome ou Edge no computador.</p> : (
-            <>
-              {(consent === 'idle' || consent === 'declined') && !writing && (
-                <>
-                  <p>{consent === 'declined' ? 'A pessoa preferiu continuar sem gravar.' :
-                    'Áudio e vídeo dos dois participantes. Guarde o arquivo em um dispositivo protegido.'}</p>
-                  {(!file || downloaded) && consent !== 'declined' &&
-                    <button className="button button-secondary" onClick={() => changeConsent('request')}>Pedir autorização para gravar</button>}
-                </>
-              )}
-              {requesting && <p>Aguardando autorização do paciente…</p>}
-              {consent === 'allowed' && !writing && <>
-                <p>Autorização recebida. Ao parar, você poderá baixar o arquivo no dispositivo ou descartá-lo. Limite de 400 MB por trecho.</p>
-                <button className="button record-start" onClick={call.record}><Icon name="record-fill" /> Iniciar gravação</button>
-              </>}
-              {consent !== 'declined' && consent !== 'idle' &&
-                <button className="button button-secondary" onClick={() => changeConsent('stop')}>
-                  {consent === 'recording' ? 'Parar gravação' : 'Cancelar pedido'}
-                </button>}
-            </>
-          )}
-        </>
-      ) : requesting ? (
-        <>
-          <p>A médica pede autorização para gravar o áudio e vídeo de vocês. Somente ela poderá baixar o arquivo no próprio dispositivo. O vídeo não é enviado à nuvem. Você pode recusar e seguir na consulta ou retirar sua autorização a qualquer momento.</p>
-          <div className="visit-actions">
-            <button className="button button-secondary" onClick={() => changeConsent('decline')}>Continuar sem gravar</button>
-            <button className="button button-primary" onClick={() => changeConsent('accept')}>Autorizar gravação</button>
-          </div>
-        </>
-      ) : (
-        <>
-          {consent === 'allowed' && <p>Você autorizou. A gravação ainda não começou.</p>}
-          <button className="button button-secondary" onClick={() => changeConsent('stop')}>Retirar autorização</button>
-        </>
-      ))}
-      {writing && consent !== 'recording' && <p>{consent === 'allowed' ? 'Preparando o arquivo…' : 'Finalizando o arquivo…'}</p>}
-      {call.recordNotice && <p>{call.recordNotice}</p>}
-      {file && <div className="visit-actions">
-        <a className="button button-primary" href={file.url} download={file.filename} onClick={() => call.setDownloaded(true)}>
-          <Icon name="download" /> Baixar gravação · {(file.size / 1048576).toFixed(1)} MB
-        </a>
-        <button className="button button-secondary" onClick={() => {
-          if (window.confirm('Descartar a gravação temporária desta aba? Não será possível recuperá-la pelo Mindness.')) call.discard()
-        }}>Descartar</button>
-      </div>}
-      {file && downloaded && <p>Confira o arquivo nos downloads antes de sair. Se precisar, baixe novamente.</p>}
-    </section>
   )
 }
 
@@ -129,7 +64,7 @@ export function Visit({ host, invitation, onBack }: { host?: Host; invitation?: 
   const active = !ended && (!host || canOpen(host.session, Date.now()) || Boolean(room?.channel))
   const waiting = room?.state === 'waiting'
   const code = room?.request?.slice(0, 6).toUpperCase()
-  const protect = dirty || call.writing || Boolean(call.file && !call.downloaded)
+  const protect = dirty || call.transcript.protected
   const status = !active ? 'Sessão encerrada' : connected ? 'Em chamada' : room?.channel ? 'Conectando…'
     : waiting ? (doctor ? 'Paciente aguardando' : 'Sala de espera') : 'Preparação'
 
@@ -144,8 +79,7 @@ export function Visit({ host, invitation, onBack }: { host?: Host; invitation?: 
   }, [protect, room?.channel, local])
 
   function exit() {
-    if (call.writing) return
-    if (protect && !window.confirm('Há anotações não salvas ou uma gravação pendente de download. Sair e descartar?')) return
+    if (protect && !window.confirm('Há anotações ou uma transcrição nesta aba. Se sair, os dados temporários serão descartados. Deseja sair?')) return
     if (!doctor && !ended) call.finish()
     onBack()
   }
@@ -155,7 +89,7 @@ export function Visit({ host, invitation, onBack }: { host?: Host; invitation?: 
       <header className="topbar">
         <Brand />
         <span className="visit-type"><Icon name="camera-video" /> Telemedicina</span>
-        {!room?.channel && <button className="button button-secondary button-small" onClick={exit} disabled={call.writing}>
+        {!room?.channel && <button className="button button-secondary button-small" onClick={exit}>
           <Icon name="arrow-left" /> {doctor ? 'Voltar' : 'Sair'}
         </button>}
       </header>
@@ -181,7 +115,7 @@ export function Visit({ host, invitation, onBack }: { host?: Host; invitation?: 
                 <span className="stage-icon"><Icon name={active ? 'camera-video' : 'check2'} /></span>
                 <h2>{active ? 'Antes de entrar' : 'Atendimento encerrado'}</h2>
                 <p>{active ? 'Teste seus dispositivos em um lugar reservado. Só você vê a prévia antes da admissão.' :
-                  doctor ? 'Revise e salve o resumo antes de voltar à agenda.' : 'Sua câmera e seu microfone foram desligados.'}</p>
+                  doctor ? 'Confira os textos da sessão antes de voltar à agenda.' : 'Sua câmera e seu microfone foram desligados.'}</p>
                 {active && <div className="visit-actions">
                   <button className="button" disabled={call.opening} onClick={() => call.devices(true)}>
                     <Icon name="camera-video" /> {call.opening ? 'Aguardando permissão…' : 'Ativar câmera e microfone'}
@@ -191,7 +125,7 @@ export function Visit({ host, invitation, onBack }: { host?: Host; invitation?: 
               </div>
             )}
             {(connected || call.seconds > 0) && <div className="stage-time">
-              {call.consent === 'recording' && <strong><Icon name="record-fill" /> Gravando</strong>}
+              {call.transcript.consent === 'active' && <strong><Icon name="chat-square-text" /> Transcrição ativa</strong>}
               {stopwatch(call.seconds)}
             </div>}
             {active && local && (
@@ -206,9 +140,10 @@ export function Visit({ host, invitation, onBack }: { host?: Host; invitation?: 
           </section>
           {closing && active && <div className="card visit-panel" role="alert">
             <strong>{doctor ? 'Encerrar a chamada e invalidar o convite?' : 'Sair da consulta?'}</strong>
+            {call.transcript.consent === 'active' && <p>Ao encerrar, a transcrição começará automaticamente no dispositivo da médica.</p>}
             <div className="visit-actions">
               <button className="button button-secondary" onClick={() => setClosing(false)}>Continuar</button>
-              <button className="button record-start" onClick={() => { setClosing(false); call.finish() }}>Confirmar e sair</button>
+              <button className="button confirm-end" onClick={() => { setClosing(false); call.finish() }}>Confirmar e sair</button>
             </div>
           </div>}
           {call.error && <p className="notice notice-error" role="alert">{call.error}</p>}
@@ -223,11 +158,12 @@ export function Visit({ host, invitation, onBack }: { host?: Host; invitation?: 
           {active && doctor && local && room?.state === 'empty' && <p className="notice"><Icon name="hourglass-split" /> Aguardando o paciente abrir o convite e pedir para entrar.</p>}
           {active && !doctor && local && !waiting && !room?.channel &&
             <button className="button button-primary" onClick={() => call.update('join')} disabled={busy}>{busy ? 'Solicitando…' : 'Pedir para entrar'}</button>}
-          <RecordingControls doctor={doctor} call={call} />
-          {active && <p className="visit-foot"><Icon name="shield-lock" /> A mídia é criptografada na chamada. A gravação é opcional e requer autorização.</p>}
+          {(!doctor || !connected) && <TranscriptPanel doctor={doctor} connected={connected} tx={call.transcript} />}
+          {active && <p className="visit-foot"><Icon name="shield-lock" /> Mídia criptografada. O vídeo não é salvo. A transcrição depende da autorização do paciente.</p>}
         </div>
         {host && <aside className="visit-aside" aria-label="Área privada da médica">
           {active && !room?.channel && <InvitePanel call={call} />}
+          {connected && <TranscriptPanel doctor connected tx={call.transcript} />}
           <SummaryPanel host={host} seconds={call.seconds} onDirty={setDirty} />
         </aside>}
       </main>

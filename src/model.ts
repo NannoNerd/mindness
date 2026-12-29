@@ -54,7 +54,7 @@ export interface PracticeData {
   listAppointments: (start: string, end: string, signal: AbortSignal) => Promise<Appointment[]>
   nextAppointment: (now: string, signal: AbortSignal) => Promise<Appointment | null>
   savePatient: (id: string | undefined, input: PatientInput) => Promise<void>
-  saveAppointment: (id: string | undefined, input: SessionInput) => Promise<void>
+  saveAppointment: (id: string | undefined, input: SessionInput) => Promise<Appointment>
 }
 
 export function initials(name: string) {

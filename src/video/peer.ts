@@ -1,5 +1,5 @@
 import type { backend } from '../data'
-import type { Command } from './protocol'
+import { commands, type Command } from './protocol'
 
 type Packet = { host: boolean; ready?: boolean; description?: RTCSessionDescriptionInit; ice?: RTCIceCandidateInit }
 
@@ -48,7 +48,7 @@ export function connectPeer(client: NonNullable<typeof backend>, token: string, 
       send(local.getVideoTracks().some(t => t.enabled) ? 'visible' : 'hidden')
     }
     channel.onmessage = event => {
-      if (active && ['request','accept','decline','record','stop','leave','muted','audible','hidden','visible'].includes(event.data)) events.command(event.data as Command)
+      if (active && commands.includes(event.data)) events.command(event.data as Command)
     }
     channel.onclose = fail
     channel.onerror = fail

@@ -119,7 +119,7 @@ export function SummaryPanel({ host, seconds, onDirty }: {
             <textarea value={next} rows={2} placeholder="Combinados para o retorno…" maxLength={4000}
               onChange={e => setNext(e.target.value)} autoComplete="off" spellCheck={false} />
           </label>
-          <p>O resumo usa suas anotações e o tempo de chamada. Não há transcrição de áudio.</p>
+          <p>O resumo usa suas anotações e a duração da chamada. A transcrição, quando autorizada, fica separada.</p>
           {text.length + notes.length + next.length > 15800 && <p role="alert">Reduza o texto antes de acrescentar as anotações.</p>}
           <button className="button button-primary" disabled={!(notes.trim() || next.trim()) || text.length + notes.length + next.length > 15800} onClick={assemble}>
             <Icon name="file-text" /> Montar resumo

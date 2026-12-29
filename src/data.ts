@@ -93,8 +93,9 @@ export function createPracticeData(client: NonNullable<typeof backend>): Practic
     async saveAppointment(id, input) {
       const table = client.from('sessions')
       const change = id ? table.update(input).eq('id', id) : table.insert(input)
-      const { error } = await change.select('id').single()
+      const { data, error } = await change.select(sessionColumns).single()
       if (error) throw error
+      return data
     },
   }
 }

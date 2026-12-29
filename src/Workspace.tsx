@@ -245,15 +245,21 @@ export function Workspace({ account, data, doctor = false, demo = false, signOut
           patientsError={patients.error}
           addPatient={() => openPatient()}
           dismiss={() => setEditor(null)}
-          save={async (input) => {
-            await data.saveAppointment(editor.appointment?.id, input)
+          save={async (input, startVideo) => {
+            const saved = await data.saveAppointment(editor.appointment?.id, input)
             setSessionRevision((previous) => previous + 1)
             if (page === 'agenda' || page === 'telemedicine') {
               const savedDay = dayOf(input.starts_at)
               setAgenda({ week: startOfWeek(savedDay), day: agenda.day ? savedDay : null })
             }
             setEditor(null)
-            setConfirmation(editor.appointment ? 'Sessão atualizada.' : 'Sessão agendada.')
+            if (startVideo && doctor && !demo && saved.format === 'online' && saved.status === 'scheduled') {
+              setVisit(saved)
+              return
+            }
+            setConfirmation(editor.appointment ? 'Sessão atualizada.' : input.format === 'online'
+              ? doctor ? 'Sessão agendada. Use “Iniciar videochamada” em Telemedicina.' : 'Sessão agendada para a médica iniciar.'
+              : 'Sessão agendada.')
           }}
         />
       )}

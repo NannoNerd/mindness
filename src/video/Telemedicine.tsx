@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { EquipmentTest } from './EquipmentTest'
 import { addDays, capitalized, dayOf, describeShortDay, describeTimeRange, describeWeek, describeWeekday } from '../dates'
 import type { Appointment, Patient } from '../model'
 import { Avatar, EmptyState, Icon, Loading, Status } from '../ui'
@@ -18,6 +20,7 @@ export function Telemedicine({ appointments, patients, pending, error, doctor, w
   open: (row: Appointment) => void
   retry: () => void
 }) {
+  const [testing, setTesting] = useState(false)
   const online = appointments.filter(session => session.format === 'online')
   return (
     <>
@@ -25,13 +28,17 @@ export function Telemedicine({ appointments, patients, pending, error, doctor, w
         <h1>Telemedicina</h1>
         <button className="button button-primary" onClick={add}><Icon name="plus-lg" /> Nova sessão online</button>
       </div>
+      {testing && <EquipmentTest onClose={() => setTesting(false)} />}
       <section className="tele-intro">
         <span className="stage-icon"><Icon name="camera-video" /></span>
         <div>
           <h2>Atendimentos por vídeo</h2>
-          <p>{doctor ? 'Abra uma sala, copie o convite privado e admita o paciente quando ele chegar.' :
-            'Agende e edite os horários. Somente a médica pode abrir a sala e consultar resumos.'}</p>
+          <p>{doctor ? 'Clique em Iniciar videochamada, copie o convite e admita o paciente quando ele chegar.' :
+            'Você está na conta de administração. Para iniciar a videochamada, a médica deve entrar com a própria conta.'}</p>
         </div>
+        <button className="button button-secondary button-small" onClick={() => setTesting(true)}>
+          <Icon name="mic" /> Testar câmera e microfone
+        </button>
       </section>
       <section className="card tele-list" aria-label="Sessões online">
         <header className="agenda-toolbar">
@@ -57,13 +64,14 @@ export function Telemedicine({ appointments, patients, pending, error, doctor, w
                         <span>{date === today ? 'Hoje' : capitalized(describeWeekday(date)) + ', ' + describeShortDay(date)} · {describeTimeRange(row.starts_at, row.ends_at)}</span>
                       </div>
                     </div>
-                    <Status state={row.status} />
+                    {!available && row.status === 'scheduled' ? <span className="status status-inactive">Horário encerrado</span> : <Status state={row.status} />}
                     <div className="visit-actions">
                       {doctor && row.status !== 'canceled' && (
                         <button className={`button button-small ${available ? 'button-primary' : 'button-secondary'}`} onClick={() => open(row)}>
-                          <Icon name={available ? 'camera-video' : 'journal-text'} /> {available ? 'Abrir sala' : 'Ver resumo'}
+                          <Icon name={available ? 'camera-video' : 'journal-text'} /> {available ? 'Iniciar videochamada' : 'Ver resumo'}
                         </button>
                       )}
+                      {!doctor && available && <span className="role-note"><Icon name="lock" /> Início pela médica</span>}
                       <button className="icon-button" aria-label={`Editar sessão de ${name}`} onClick={() => edit(row)}><Icon name="pencil" /></button>
                     </div>
                   </article>

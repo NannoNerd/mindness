@@ -25,26 +25,33 @@ test('a sala só abre para sessões online agendadas até uma hora depois do fim
   assert.equal(canOpen({ ...session, format: 'in_person' }, end), false)
 })
 
-test('gravação exige solicitação da médica e consentimento independente do paciente', () => {
-  assert.equal(consentAfter('idle', 'record', true), 'idle')
-  assert.equal(consentAfter('idle', 'accept', false), 'idle')
-  assert.equal(consentAfter('idle', 'request', false), 'idle')
-  const awaiting = consentAfter('idle', 'request', true)
-  assert.equal(awaiting, 'requested')
-  assert.equal(consentAfter(awaiting, 'accept', true), 'requested')
-  assert.equal(consentAfter(awaiting, 'record', true), 'requested')
-  const refused = consentAfter(awaiting, 'decline', false)
-  assert.equal(refused, 'declined')
-  assert.equal(consentAfter(refused, 'record', true), 'declined')
-  const allowed = consentAfter(awaiting, 'accept', false)
-  assert.equal(allowed, 'allowed')
-  assert.equal(consentAfter(allowed, 'record', false), 'allowed')
-  const recording = consentAfter(allowed, 'record', true)
-  assert.equal(recording, 'recording')
-  for (const doctor of [true, false]) {
-    for (const event of ['stop', 'leave']) {
-      assert.equal(consentAfter(recording, event, doctor), 'idle')
-      assert.equal(consentAfter(allowed, event, doctor), 'idle')
+test('microfones para transcrição só após pedido da médica e aceite pelo paciente', () => {
+  assert.equal(consentAfter('idle', 'tx-start', true), 'idle')
+  assert.equal(consentAfter('idle', 'tx-accept', false), 'idle')
+  assert.equal(consentAfter('idle', 'tx-request', false), 'idle')
+  const pending = consentAfter('idle', 'tx-request', true)
+  assert.equal(pending, 'requested')
+  assert.equal(consentAfter(pending, 'tx-accept', true), pending)
+  assert.equal(consentAfter(pending, 'tx-start', true), pending)
+  const allowed = consentAfter(pending, 'tx-accept', false)
+  assert.equal(allowed, 'accepted')
+  assert.equal(consentAfter(allowed, 'tx-start', false), allowed)
+  const active = consentAfter(allowed, 'tx-start', true)
+  assert.equal(active, 'active')
+  assert.equal(consentAfter(active, 'tx-revoke', false), 'revoked')
+  assert.equal(consentAfter(allowed, 'tx-revoke', false), 'revoked')
+  assert.equal(consentAfter(pending, 'tx-decline', false), 'declined')
+  for (const stage of [pending, allowed, active]) {
+    assert.equal(consentAfter(stage, 'tx-stop', true), 'canceled')
+  }
+})
+
+test('recusa, cancelamento ou revogação bloqueiam autorização tardia e novos pedidos na mesma chamada', () => {
+  for (const stage of ['declined', 'canceled', 'revoked']) {
+    for (const doctor of [true, false]) {
+      for (const event of ['tx-request', 'tx-accept', 'tx-start']) {
+        assert.equal(consentAfter(stage, event, doctor), stage)
+      }
     }
   }
 })

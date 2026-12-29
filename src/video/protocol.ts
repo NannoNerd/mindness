@@ -42,16 +42,22 @@ export function composeSummary(date: string, seconds: number, notes: string, nex
   ].filter(Boolean).join('\n\n')
 }
 
-export type Consent = 'idle' | 'requested' | 'allowed' | 'recording' | 'declined'
-export type Command = 'request' | 'accept' | 'decline' | 'record' | 'stop' | 'leave' | 'muted' | 'audible' | 'hidden' | 'visible'
+export type Consent = 'idle' | 'requested' | 'accepted' | 'active' | 'declined' | 'revoked' | 'canceled'
+export const commands = [
+  'tx-request', 'tx-accept', 'tx-decline', 'tx-start', 'tx-stop', 'tx-revoke',
+  'leave', 'muted', 'audible', 'hidden', 'visible',
+] as const
+export type Command = typeof commands[number]
+
 export function consentAfter(state: Consent, command: Command, senderIsDoctor: boolean): Consent {
-  if (command === 'stop' || command === 'leave') return 'idle'
   if (senderIsDoctor) {
-    if (command === 'request' && (state === 'idle' || state === 'declined')) return 'requested'
-    if (command === 'record' && state === 'allowed') return 'recording'
+    if (command === 'tx-request' && state === 'idle') return 'requested'
+    if (command === 'tx-start' && state === 'accepted') return 'active'
+    if (command === 'tx-stop' && ['requested', 'accepted', 'active'].includes(state)) return 'canceled'
   } else {
-    if (command === 'accept' && state === 'requested') return 'allowed'
-    if (command === 'decline' && state === 'requested') return 'declined'
+    if (command === 'tx-accept' && state === 'requested') return 'accepted'
+    if (command === 'tx-decline' && state === 'requested') return 'declined'
+    if (command === 'tx-revoke' && (state === 'active' || state === 'accepted')) return 'revoked'
   }
   return state
 }

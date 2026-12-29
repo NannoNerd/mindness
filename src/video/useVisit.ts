@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { backend } from '../data'
 import { connectPeer } from './peer'
-import { canOpen, consentAfter, type Command, type Consent, type Host, type Room, type RoomAction } from './protocol'
-import { recordCall, type RecordingFile } from './recording'
+import { canOpen, type Host, type Room, type RoomAction } from './protocol'
+import { useTranscript } from './useTranscript'
 
 export function useVisit(host: Host | undefined, invitation: string | undefined) {
   const doctor = Boolean(host)
@@ -20,20 +20,21 @@ export function useVisit(host: Host | undefined, invitation: string | undefined)
   const [theirCamera, setTheirCamera] = useState(true)
   const [connected, setConnected] = useState(false)
   const [seconds, setSeconds] = useState(0)
-  const [consent, setConsent] = useState<Consent>('idle')
-  const [writing, setWriting] = useState(false)
-  const [file, setFile] = useState<RecordingFile | null>(null)
-  const [downloaded, setDownloaded] = useState(false)
-  const [recordNotice, setRecordNotice] = useState('')
   const peer = useRef<ReturnType<typeof connectPeer> | null>(null)
   const media = useRef<MediaStream | null>(null)
-  const stopRecording = useRef<(() => void) | null>(null)
-  const permission = useRef<Consent>('idle')
+  const other = useRef<MediaStream | null>(null)
   const generation = useRef(0)
   const stopped = useRef(false)
   const mounted = useRef(true)
   const lastContact = useRef(0)
   const start = useRef(0)
+  const transcript = useTranscript(doctor, {
+    send: command => peer.current?.send(command) ?? false,
+    streams: () => ({
+      local: media.current, remote: other.current,
+      offset: start.current ? (Date.now() - start.current) / 1000 : 0,
+    }),
+  })
   const token = room?.channel
   const session = host?.session
   const roomKey = session?.id ?? invitation
@@ -48,28 +49,9 @@ export function useVisit(host: Host | undefined, invitation: string | undefined)
     return response.data
   }
 
-  function transition(command: Command, fromDoctor: boolean) {
-    const next = consentAfter(permission.current, command, fromDoctor)
-    permission.current = next
-    setConsent(next)
-    if (next === 'idle') {
-      stopRecording.current?.()
-      stopRecording.current = null
-    }
-  }
-
-  function changeConsent(command: Command) {
-    const sent = peer.current?.send(command)
-    if (sent || command === 'stop') transition(command, doctor)
-    if (command === 'request') setRecordNotice('')
-    if (!sent && !stopped.current) finish('Conexão interrompida. A gravação foi desativada.')
-  }
-
   function cleanup() {
     generation.current++
-    permission.current = 'idle'
-    stopRecording.current?.()
-    stopRecording.current = null
+    other.current = null
     peer.current?.close()
     peer.current = null
     media.current?.getTracks().forEach(track => track.stop())
@@ -80,10 +62,10 @@ export function useVisit(host: Host | undefined, invitation: string | undefined)
     if (stopped.current) return
     stopped.current = true
     peer.current?.send('leave')
+    const discarded = transcript.finish(Boolean(message))
     cleanup()
     setEnded(true)
-    setError(message)
-    setConsent('idle')
+    setError(discarded ? message + ' O áudio temporário foi descartado por segurança.' : message)
     setConnected(false)
     setRoom(null)
     setLocal(null)
@@ -158,12 +140,12 @@ export function useVisit(host: Host | undefined, invitation: string | undefined)
     if (!token || !local || !backend || stopped.current) return
     try {
       const connection = connectPeer(backend, token, doctor, local, {
-        stream: setRemote,
+        stream: stream => { other.current = stream; setRemote(stream) },
         command: command => {
           if (command === 'leave') finish()
           else if (command === 'muted' || command === 'audible') setTheirMic(command === 'audible')
           else if (command === 'hidden' || command === 'visible') setTheirCamera(command === 'visible')
-          else transition(command, !doctor)
+          else transcript.receive(command)
         },
         connected: () => {
           start.current = Date.now()
@@ -180,8 +162,6 @@ export function useVisit(host: Host | undefined, invitation: string | undefined)
       return
     }
   }, [token, local, doctor])
-
-  useEffect(() => () => { if (file) URL.revokeObjectURL(file.url) }, [file])
 
   async function devices(video: boolean) {
     if (opening || stopped.current) return
@@ -217,44 +197,8 @@ export function useVisit(host: Host | undefined, invitation: string | undefined)
     peer.current?.send(video ? (enabled ? 'visible' : 'hidden') : (enabled ? 'audible' : 'muted'))
   }
 
-  function discard() {
-    setFile(null)
-    setDownloaded(false)
-    setRecordNotice('')
-  }
-
-  async function record() {
-    if (!doctor || !local || !remote || !connected || writing || permission.current !== 'allowed') return
-    setWriting(true)
-    setRecordNotice('')
-    setFile(null)
-    setDownloaded(false)
-    try {
-      const stop = await recordCall(local, remote,
-        () => mounted.current && !stopped.current && ['allowed', 'recording'].includes(permission.current),
-        (saved, notice, failed) => {
-          if (!mounted.current) { if (saved) URL.revokeObjectURL(saved.url); return }
-          if (permission.current === 'recording') changeConsent('stop')
-          setWriting(false)
-          setFile(saved)
-          setRecordNotice(notice)
-          if (failed) setError(notice)
-        },
-      )
-      if (permission.current !== 'allowed' || stopped.current) { stop(); return }
-      stopRecording.current = stop
-      changeConsent('record')
-    } catch (cause) {
-      if (permission.current === 'allowed') changeConsent('stop')
-      setWriting(false)
-      setRecordNotice(cause instanceof DOMException && cause.name === 'AbortError'
-        ? 'Gravação cancelada.' : 'Gravação não iniciada. Confira a autorização e o espaço no dispositivo.')
-    }
-  }
-
   return {
     room, busy, opening, error, local, remote, audible, visible, theirMic, theirCamera, connected, seconds,
-    ended, consent, recordNotice, file, writing, downloaded, setDownloaded, update, devices, toggle, record,
-    changeConsent, finish, discard,
+    ended, transcript, update, devices, toggle, finish,
   }
 }

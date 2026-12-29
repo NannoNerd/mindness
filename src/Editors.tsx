@@ -118,8 +118,13 @@ export function SessionEditor({ appointment, online, openVideo, date, patients, 
   patientsError: boolean
   dismiss: () => void
   addPatient: () => void
-  save: (input: SessionInput) => Promise<void>
+  save: (input: SessionInput, startVideo: boolean) => Promise<void>
 }) {
+  const [format, setFormat] = useState<SessionFormat>(appointment?.format ?? (online ? 'online' : 'in_person'))
+  const [status, setStatus] = useState<SessionStatus>(appointment?.status ?? 'scheduled')
+  const [initialTime] = useState(() => appointment ? timeOf(appointment.starts_at)
+    : online && date === dayOf(new Date()) ? timeOf(new Date()) : '09:00')
+  const videoSession = format === 'online' && status === 'scheduled'
   const [edited, setEdited] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -144,16 +149,21 @@ export function SessionEditor({ appointment, online, openVideo, date, patients, 
       setError('Informe uma duração entre 15 e 180 minutos.')
       return
     }
+    const launch = Boolean(openVideo && videoSession && (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'video')
+    const end = new Date(startsAt.getTime() + length * 60_000)
+    if (launch && end.getTime() + 3600000 <= Date.now()) {
+      setError('O horário dessa sala já passou. Atualize a data e o horário para iniciar a chamada.')
+      return
+    }
     setBusy(true)
     setError('')
     try {
       await save({
         patient_id: String(fields.get('patient')),
         starts_at: startsAt.toISOString(),
-        ends_at: new Date(startsAt.getTime() + length * 60_000).toISOString(),
-        format: fields.get('format') as SessionFormat,
-        status: (fields.get('status') ?? 'scheduled') as SessionStatus,
-      })
+        ends_at: end.toISOString(),
+        format, status,
+      }, launch)
     } catch (cause) {
       setError(dataError(cause))
       setBusy(false)
@@ -189,7 +199,7 @@ export function SessionEditor({ appointment, online, openVideo, date, patients, 
           </div>
           <div className="field">
             <label htmlFor="session-time">Horário</label>
-            <input id="session-time" name="time" type="time" defaultValue={appointment ? timeOf(appointment.starts_at) : '09:00'} required />
+            <input id="session-time" name="time" type="time" defaultValue={initialTime} required />
           </div>
         </div>
         <div className="form-grid">
@@ -199,35 +209,51 @@ export function SessionEditor({ appointment, online, openVideo, date, patients, 
           </div>
           <div className="field">
             <label htmlFor="session-format">Modalidade</label>
-            <select id="session-format" name="format" defaultValue={appointment?.format ?? (online ? 'online' : 'in_person')}>
+            <select id="session-format" name="format" value={format} onChange={e => setFormat(e.target.value as SessionFormat)}>
               {Object.entries(formatLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           </div>
         </div>
-        {openVideo && appointment?.format === 'online' && appointment.status !== 'canceled' && (
-          <button type="button" className="button button-secondary" disabled={busy} onClick={() => {
-            if (edited) {
-              setError('Salve as alterações da sessão antes de abrir a sala.')
-              return
-            }
-            openVideo(appointment)
-          }}>
-            <Icon name="camera-video" /> {canOpen(appointment, Date.now()) ? 'Abrir sala de vídeo' : 'Ver resumo da sessão'}
-          </button>
-        )}
         {appointment && (
           <div className="field">
             <label htmlFor="session-status">Situação</label>
-            <select id="session-status" name="status" defaultValue={appointment.status}>
+            <select id="session-status" name="status" value={status} onChange={e => setStatus(e.target.value as SessionStatus)}>
               {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           </div>
         )}
         {error && <p role="alert" className="notice notice-error">{error}</p>}
-        <EditorActions dismiss={dismiss} busy={busy} />
+        {videoSession && openVideo && (
+          <div className="launch-block">
+            <button className="button button-primary" type="submit" value="video" disabled={busy}
+              onClick={event => {
+                if (appointment && !edited && canOpen(appointment, Date.now())) {
+                  event.preventDefault()
+                  openVideo(appointment)
+                }
+              }}>
+              <Icon name="camera-video" />
+              {appointment ? edited ? 'Salvar e iniciar videochamada' : 'Iniciar videochamada' : 'Agendar e iniciar videochamada'}
+            </button>
+            <p>Você entra na sala para testar a câmera e enviar o convite. O paciente só entra quando você admitir.</p>
+          </div>
+        )}
+        {videoSession && online && !openVideo && (
+          <p className="notice"><Icon name="lock" /> A administração agenda o horário. A médica inicia a videochamada com a conta dela.</p>
+        )}
+        {appointment?.format === 'online' && appointment.status === 'completed' && openVideo && !edited &&
+          <button type="button" className="button button-secondary" onClick={() => openVideo(appointment)}>Ver resumo da sessão</button>}
+        {videoSession && openVideo ? (
+          <div className="editor-actions">
+            <button type="button" className="text-button" onClick={dismiss} disabled={busy}>Cancelar</button>
+            <button type="submit" className="button button-secondary" disabled={busy}>
+              {busy ? 'Salvando…' : appointment ? 'Salvar alterações' : 'Apenas agendar'}
+            </button>
+          </div>
+        ) : <EditorActions dismiss={dismiss} busy={busy} />}
       </form>
     )
   }
 
-  return <EditorDialog title={appointment ? 'Editar sessão' : 'Nova sessão'} dismiss={dismiss} busy={busy}>{body}</EditorDialog>
+  return <EditorDialog title={appointment ? 'Editar sessão' : online ? 'Nova sessão online' : 'Nova sessão'} dismiss={dismiss} busy={busy}>{body}</EditorDialog>
 }
