@@ -1,0 +1,165 @@
+/* Online appointments */
+.tele-intro, .tele-item, .visit-actions, .visit-heading, .visit-state, .visit-type, .privacy-line,
+.visit-panel h2, .stage-time, .stage-time strong, .feed-caption, .video-dock, .video-dock button,
+.visit-foot { display: flex; align-items: center; gap: 9px; }
+.tele-intro {
+  padding: 24px;
+  border-radius: 16px;
+  background: var(--forest-deep);
+  color: #f7faee;
+  margin-bottom: 20px;
+  gap: 18px;
+}
+.tele-intro h2 { font: 400 2rem/1.1 var(--serif); }
+.tele-intro p { margin-top: 6px; font-size: .86rem; color: #d8e5d7; line-height: 1.55; }
+.tele-list { padding: 0 20px; }
+.tele-list .agenda-toolbar { padding: 16px 0; }
+.tele-item { border-top: 1px solid var(--line); padding: 15px 0; gap: 20px; }
+.tele-item .person { flex: 1; }
+.tele-item .person strong { font-size: .95rem; }
+.tele-item .person div > span { font-size: .8rem; }
+.visit-actions { flex-wrap: wrap; }
+.tele-item .visit-actions { justify-content: flex-end; }
+.stage-icon {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  flex: none;
+  border: 1px solid #d2e9cc36;
+  border-radius: 50%;
+  place-items: center;
+  background: #ffffff12;
+  color: #e0edca;
+  font-size: 1.5rem;
+}
+
+/* Video and sidebar */
+.visit { min-height: 100svh; background: var(--paper); }
+.visit .topbar { min-height: 76px; }
+.visit-type { margin-right: auto; padding-left: 20px; border-left: 1px solid var(--line); margin-left: 12px; color: var(--muted); font-size: .85rem; }
+.visit-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(315px, 27vw, 380px);
+  max-width: 1580px;
+  margin-inline: auto;
+  padding: clamp(20px, 3.2vw, 50px) var(--content-pad) 50px;
+  gap: 26px;
+  align-items: start;
+}
+.visit-layout.patient-visit { display: block; max-width: 1080px; }
+.visit-main, .visit-aside { display: grid; min-width: 0; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.visit-heading { justify-content: space-between; flex-wrap: wrap; margin-bottom: 4px; }
+.visit-heading h1 { font: 400 clamp(2.1rem, 4vw, 3.65rem)/1.05 var(--serif); letter-spacing: -.024em; overflow-wrap: anywhere; }
+.visit-heading p { margin-bottom: 5px; font-size: .86rem; font-weight: 600; color: var(--muted); }
+.visit-state { width: fit-content; font-size: .8rem; background: #ebeae3; color: #525f54; padding: 8px 13px; font-weight: 630; border-radius: 24px; }
+.visit-state::before { content: ''; width: 7px; height: 7px; background: currentColor; border-radius: 50%; }
+.visit-state.online { background: #e1eedb; color: #235738; }
+.video-stage {
+  overflow: hidden;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  min-height: 385px;
+  max-height: 72vh;
+  border-radius: 20px;
+  color: #f7faee;
+  background: radial-gradient(ellipse at 50% 20%, #304e41, #162e26);
+}
+.video-welcome { display: grid; justify-items: center; text-align: center; gap: 14px; padding: 26px; max-width: 470px; }
+.video-welcome h2 { font: 400 clamp(2rem, 3vw, 3rem)/1.1 var(--serif); }
+.video-welcome p { color: #d2e0d6; font-size: .9rem; line-height: 1.55; max-width: 40ch; }
+.video-welcome .visit-actions { justify-content: center; flex-direction: column; margin-top: 10px; gap: 16px; }
+.video-welcome .button { color: var(--forest-deep); background: #edf4df; white-space: normal; }
+.video-welcome .button:hover { background: #fff; }
+.video-welcome .text-button { color: #e1eacf; }
+.video-stage :focus-visible { outline-color: white; }
+.streams, .visit-own, .visit-remote, .feed-off { position: absolute; inset: 0; }
+.streams video { width: 100%; height: 100%; display: block; object-fit: contain; background: #10211c; }
+.visit-own video { transform: scaleX(-1); }
+.paired .visit-own { inset: auto 16px 16px auto; width: 23%; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 12px; border: 1px solid #ffffff63; box-shadow: 0 3px 15px #0003; }
+.paired .visit-own video { object-fit: cover; }
+.feed-off { display: grid; justify-content: center; align-content: center; justify-items: center; text-align: center; padding: 5px; gap: .6em; background: #233f35; color: #d2e0d6; font-size: .9rem; }
+.feed-off .bi { font-size: 1.45em; }
+.paired .visit-own .feed-off { font-size: .67rem; }
+.play-feed { position: absolute; top: 35%; left: 50%; transform: translateX(-50%); }
+.feed-caption, .stage-time { position: absolute; top: 16px; max-width: calc(100% - 32px); background: #0b1d18c9; color: white; border-radius: 20px; padding: 8px 12px; font-size: .78rem; }
+.feed-caption { left: 16px; }
+.stage-time { right: 16px; font-variant-numeric: tabular-nums; }
+.stage-time strong { color: #fff; gap: 4px; }
+.stage-time strong .bi { color: #ff8174; font-size: 1.2rem; }
+.video-dock {
+  position: absolute;
+  bottom: 18px;
+  padding: 7px;
+  border-radius: 38px;
+  border: 1px solid #ffffff24;
+  background: #142b26de;
+  box-shadow: 0 6px 18px #0002;
+}
+.video-dock button { justify-content: center; min-width: 44px; height: 44px; border-radius: 30px; border: 0; color: white; background: #ffffff24; font-size: 1.1rem; }
+.video-dock button:hover { background: #ffffff44; }
+.video-dock button[aria-pressed=true] { background: var(--paper); color: var(--forest-deep); }
+.video-dock button.end-call { font-size: .85rem; padding-inline: 15px; font-weight: 700; }
+.video-dock .end-call, .visit .record-start { background: #ae3e34; color: white; }
+.video-dock .end-call:hover, .visit .record-start:hover { background: #963127; }
+.visit-foot, .privacy-line { color: var(--muted); font-size: .79rem; line-height: 1.4; }
+.visit-foot .bi { color: var(--forest); }
+.visit-panel { display: flex; flex-direction: column; gap: 14px; padding: 21px; align-items: stretch; }
+.visit-panel h2 { font-size: 1.02rem; font-weight: 720; letter-spacing: -.012em; flex-wrap: wrap; }
+.visit-panel h2 .bi { font-size: 1.17rem; color: var(--forest); }
+.visit-panel > p { margin: 0; color: var(--muted); font-size: .85rem; line-height: 1.55; }
+.visit-panel .text-button { font-size: .8rem; align-self: center; }
+.visit-panel .button { white-space: normal; text-decoration: none; text-align: center; padding-block: 8px; }
+.visit-panel .field { font-weight: 650; font-size: .83rem; }
+.visit-panel .field textarea {
+  resize: vertical;
+  min-height: 64px;
+  padding: 11px;
+  border: 1px solid #dedfd4;
+  border-radius: 9px;
+  color: var(--ink);
+  background: var(--surface);
+  font: 400 .9rem/1.5 'DM Sans Variable', system-ui, sans-serif;
+}
+.visit-panel textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.visit-panel .privacy-line { margin-top: -8px; font-size: .77rem; }
+.visit-panel .notice.notice-error { color: #843829; }
+.visit-panel.waiting { background: var(--leaf); border-color: #d1dbc5; }
+.waiting b { margin-left: auto; padding: 6px 10px; border-radius: 8px; background: var(--surface); letter-spacing: .12em; }
+.consent-panel .button { align-self: start; }
+@media (min-width: 901px) {
+  .visit-main:has(.paired) { position: sticky; top: 12px; }
+}
+@media (max-width: 1100px) {
+  .visit-layout { gap: 18px; }
+  .paired .visit-own { bottom: 96px; }
+}
+@media (max-width: 900px) {
+  .visit-layout { grid-template-columns: minmax(0, 1fr); max-width: 780px; }
+  .visit .topbar { min-height: 66px; }
+  .visit-panel .field textarea { font-size: 1rem; }
+}
+@media (max-width: 650px) {
+  .tele-intro { padding: 18px; gap: 13px; }
+  .tele-intro h2 { font-size: 1.65rem; }
+  .tele-intro .stage-icon { width: 42px; height: 42px; font-size: 1.25rem; }
+  .page-heading.tele-heading { align-items: start; flex-direction: column; }
+  .tele-item { flex-wrap: wrap; gap: 10px; }
+  .tele-item .visit-actions { flex-basis: 100%; justify-content: space-between; }
+  .tele-list { padding-inline: 14px; }
+  .visit-type { display: none; }
+  .visit-main, .visit-aside { gap: 12px; }
+  .visit-panel { padding: 16px; }
+  .visit-state { font-size: .75rem; }
+  .video-stage { aspect-ratio: auto; min-height: clamp(345px, 56svh, 510px); border-radius: 15px; }
+  .video-welcome { padding: 18px; }
+  .paired .visit-own { width: 28%; bottom: 93px; right: 10px; }
+  .stage-time, .feed-caption { top: 10px; padding: 6px 9px; font-size: .7rem; }
+  .stage-time { right: 10px; }
+  .feed-caption { left: 10px; }
+  .video-dock { bottom: 12px; }
+  .visit-panel .button { font-size: .82rem; }
+}

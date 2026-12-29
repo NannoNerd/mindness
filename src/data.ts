@@ -1,3 +1,4 @@
+import type { VideoFunctions } from './video/protocol'
 import { createClient } from '@supabase/supabase-js'
 import type { PracticeData, SessionInput, PatientInput, UserRole } from './model'
 
@@ -25,7 +26,7 @@ interface Database {
       user_roles: RoleTable
     }
     Views: Record<never, never>
-    Functions: Record<never, never>
+    Functions: VideoFunctions
   }
 }
 

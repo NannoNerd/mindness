@@ -30,6 +30,21 @@ Clique no nome ou e-mail na barra lateral ou no cabeçalho do celular. A tela **
 
 A autenticação é compartilhada entre as duas versões. O perfil de acesso vem de `public.user_roles` e independe do nome de exibição. As contas de pacientes também podem abrir **Minha conta** pela tela de acesso restrito.
 
+## Atendimentos de telemedicina
+
+1. Em **Telemedicina**, escolha **Nova sessão online**, selecione o paciente e salve. A equipe de administração pode agendar. Somente a conta com a função `doctor` abre a sala, solicita a gravação e consulta o resumo.
+2. Na semana do atendimento, use **Abrir sala** e **Copiar link do paciente**. Também é possível abrir o atendimento online pela agenda. Envie o convite por um canal privado combinado com o paciente. O convite usa o domínio da Lovable, inclusive quando a médica usa o Sites. Abrir o link dispensa cadastro e dá acesso apenas à sala de espera.
+3. A entrada fica disponível 30 minutos antes do início e a sala expira uma hora depois do fim agendado. O paciente testa os dispositivos e escolhe **Pedir para entrar**. A médica deve conferir a identidade por um canal conhecido e comparar o código exibido nas duas telas antes de admitir. Uma alteração de horário, paciente, modalidade ou situação invalida o convite. Se houver dúvida, use **Invalidar e gerar outro link** e compartilhe o novo endereço em particular.
+4. Para gravar, esclareça finalidade, armazenamento, acesso e prazo de retenção. Obtenha e documente a autorização adequada. O paciente precisa autorizar na chamada e pode recusar ou retirar a autorização. A médica confirma o início. O aplicativo interrompe a gravação em caso de revogação, desconexão detectada ou encerramento. A autorização na interface é temporária e não constitui um registro documental do consentimento.
+5. Prefira um computador com Chrome ou Edge atualizados. A gravação fica temporariamente na aba. Ao parar, escolha **Baixar gravação** ou **Descartar**. A gravação não é salva automaticamente e não pode ser recuperada do banco, do armazenamento de arquivos ou do histórico do Mindness. O limite de cada trecho é de aproximadamente 400 MB. Mantenha a aba ativa até terminar de baixar e confira o arquivo. Use uma pasta local protegida e sem sincronização automática.
+6. Anote os pontos da sessão e os próximos passos. **Montar resumo** organiza o texto com a data e a duração medida até esse momento. **Salvar resumo** grava o texto revisado na Lovable Cloud. A versão em TXT é opcional. Os rascunhos ainda não salvos ficam na memória da aba. O aplicativo não transcreve a conversa. Ao encerrar, atualize a situação na agenda quando apropriado.
+
+A chamada usa WebRTC. O navegador consulta o STUN da Cloudflare para descobrir o caminho da conexão. Os participantes podem conhecer os endereços IP de rede um do outro. O Supabase Realtime transporta apenas a negociação em um canal aleatório liberado depois da admissão. Os comandos de consentimento trafegam pelo canal de dados da conexão. A instalação atual não inclui um servidor TURN de produção. Algumas redes corporativas, móveis ou com NAT restritivo podem impedir chamadas diretas. Teste antes do atendimento, use uma aba HTTPS com permissão para câmera e microfone e combine um plano alternativo de contato. Antes de atender pacientes reais, revise os procedimentos de consentimento, sigilo e retenção de dados e a adequação dos provedores.
+
+### Testes locais da telemedicina
+
+Após configurar os perfis em um banco local de testes vazio, aplique [o esquema de teste](tests/telemedicine.sql) e execute [os testes de integração](tests/telemedicine.integration.sql). O teste SQL usa uma transação que é revertida no final. A manutenção do banco da Lovable Cloud deve seguir o fluxo de migrações da Lovable. O comando `npm test` inclui os testes dos convites, horários, consentimento e composição do resumo.
+
 ## Dados compartilhados entre o Sites e a Lovable
 
 As duas interfaces usam o mesmo projeto Lovable Cloud. Entre com a mesma conta profissional nos dois endereços. A autenticação do ChatGPT controla quem consegue abrir o Sites, e a autenticação do Mindness controla os dados do consultório. Cada endereço mantém sua própria sessão de login.

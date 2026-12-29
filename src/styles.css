@@ -621,3 +621,19 @@ select { padding-right: 25px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+@media (max-width: 600px) {
+  .side-nav:has(.nav-item:nth-of-type(4)) {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .side-nav:has(.nav-item:nth-of-type(4)) .nav-item {
+    flex-direction: column;
+    min-height: 52px;
+    padding: 5px 1px;
+    gap: 5px;
+    justify-content: center;
+    font-size: clamp(.61rem, 2.65vw, .76rem);
+  }
+}

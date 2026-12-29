@@ -4,6 +4,7 @@ import {
   dataError, formatLabels, statusLabels, type Appointment, type Patient,
   type PatientInput, type SessionFormat, type SessionInput, type SessionStatus,
 } from './model'
+import { canOpen } from './video/protocol'
 import { EmptyState, Icon, Loading } from './ui'
 
 function EditorDialog({ title, busy, dismiss, children }: {
@@ -107,8 +108,10 @@ export function PatientEditor({ patient, dismiss, save }: {
   )
 }
 
-export function SessionEditor({ appointment, date, patients, patientsPending, patientsError, dismiss, addPatient, save }: {
+export function SessionEditor({ appointment, online, openVideo, date, patients, patientsPending, patientsError, dismiss, addPatient, save }: {
   appointment: Appointment | undefined
+  online: boolean
+  openVideo: ((row: Appointment) => void) | undefined
   date: string
   patients: Patient[]
   patientsPending: boolean
@@ -117,6 +120,7 @@ export function SessionEditor({ appointment, date, patients, patientsPending, pa
   addPatient: () => void
   save: (input: SessionInput) => Promise<void>
 }) {
+  const [edited, setEdited] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const eligible = patients.filter((patient) => patient.active || patient.id === appointment?.patient_id)
@@ -170,7 +174,7 @@ export function SessionEditor({ appointment, date, patients, patientsPending, pa
     />
   } else {
     body = (
-      <form className="editor-form" onSubmit={submit}>
+      <form className="editor-form" onChange={() => setEdited(true)} onSubmit={submit}>
         <div className="field">
           <label htmlFor="session-patient">Paciente</label>
           <select id="session-patient" name="patient" defaultValue={appointment?.patient_id ?? ''} required autoFocus>
@@ -195,11 +199,22 @@ export function SessionEditor({ appointment, date, patients, patientsPending, pa
           </div>
           <div className="field">
             <label htmlFor="session-format">Modalidade</label>
-            <select id="session-format" name="format" defaultValue={appointment?.format ?? 'in_person'}>
+            <select id="session-format" name="format" defaultValue={appointment?.format ?? (online ? 'online' : 'in_person')}>
               {Object.entries(formatLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           </div>
         </div>
+        {openVideo && appointment?.format === 'online' && appointment.status !== 'canceled' && (
+          <button type="button" className="button button-secondary" disabled={busy} onClick={() => {
+            if (edited) {
+              setError('Salve as alterações da sessão antes de abrir a sala.')
+              return
+            }
+            openVideo(appointment)
+          }}>
+            <Icon name="camera-video" /> {canOpen(appointment, Date.now()) ? 'Abrir sala de vídeo' : 'Ver resumo da sessão'}
+          </button>
+        )}
         {appointment && (
           <div className="field">
             <label htmlFor="session-status">Situação</label>

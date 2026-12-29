@@ -29,12 +29,13 @@ export function canManagePractice(role: UserRole | null | undefined): role is 'a
   return role === 'admin' || role === 'doctor'
 }
 
-export type Page = 'overview' | 'agenda' | 'patients'
+export type Page = 'overview' | 'agenda' | 'patients' | 'telemedicine'
 
 export const pages = [
   { id: 'overview', label: 'Visão geral', icon: 'grid' },
   { id: 'agenda', label: 'Agenda', icon: 'calendar4-week' },
   { id: 'patients', label: 'Pacientes', icon: 'people' },
+  { id: 'telemedicine', label: 'Telemedicina', icon: 'camera-video' },
 ] as const
 
 export const statusLabels: Record<SessionStatus, string> = {

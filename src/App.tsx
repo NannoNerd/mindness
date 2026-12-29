@@ -5,11 +5,19 @@ import { AuthScreen } from './AuthScreen'
 import { backend, practiceData, readUserRole } from './data'
 import { canManagePractice, type PracticeData } from './model'
 import { useResource } from './useResource'
+import { Visit } from './video/Visit'
+import { inviteFromHash } from './video/protocol'
 import { Workspace } from './Workspace'
 
 const demoEnabled = import.meta.env.DEV && import.meta.env.MODE === 'demo'
 
 export function App() {
+  const [invite] = useState(() => typeof window === 'undefined' ? null : inviteFromHash(window.location.hash))
+  if (invite) return <Visit invitation={invite} onBack={() => window.location.replace('/')} />
+  return <PracticeApp />
+}
+
+function PracticeApp() {
   const [{ loading, session, recovering }, setAuth] = useState({
     loading: Boolean(backend),
     session: null as Session | null,
@@ -118,5 +126,5 @@ export function App() {
       : <AccessScreen kind="unavailable" retry={() => setRoleRevision((revision) => revision + 1)} signOut={signOut} />
   }
 
-  return <Workspace key={account.id} data={practiceData} account={account} signOut={signOut} />
+  return <Workspace key={account.id} data={practiceData} doctor={role === 'doctor'} account={account} signOut={signOut} />
 }
