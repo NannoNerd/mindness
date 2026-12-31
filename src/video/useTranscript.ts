@@ -14,9 +14,11 @@ export function useTranscript(isHost: boolean, test: boolean, administrator: boo
   const [error, setError] = useState('')
   const [progress, setProgress] = useState<SpeechProgress | null>(null)
   const [text, setText] = useState('')
+  const [uncertain, setUncertain] = useState(false)
   const [downloaded, setDownloaded] = useState(false)
   const state = useRef<Consent>('idle')
   const input = useRef<VoiceInput | null>(null)
+  const remoteMuted = useRef(false)
   const chunks = useRef<SpeechPart[]>([])
   const job = useRef<AbortController | null>(null)
   const closed = useRef(false)
@@ -88,6 +90,7 @@ export function useTranscript(isHost: boolean, test: boolean, administrator: boo
     setPhase('preparing')
     try {
       const voice = prepareVoice()
+      voice.muteRemote(remoteMuted.current)
       input.current = voice
       await voice.ready
       if (closed.current || input.current !== voice) return
@@ -108,8 +111,10 @@ export function useTranscript(isHost: boolean, test: boolean, administrator: boo
     setProgress(null)
     setPhase('processing')
     try {
-      const lines = await transcribe(parts, controller.signal, setProgress)
+      let omitted = false
+      const lines = await transcribe(parts, controller.signal, setProgress, () => { omitted = true })
       if (controller.signal.aborted) return
+      setUncertain(omitted)
       const speaker = (part: SpeechPart) => part.speaker === 'Médica'
         ? (administrator ? 'Administração' : 'Médica') : test ? 'Convidado' : 'Paciente'
       const result = parts.map((part, i) => lines[i]
@@ -170,9 +175,13 @@ export function useTranscript(isHost: boolean, test: boolean, administrator: boo
   }
 
   return {
-    isHost, test, administrator, phase, progress, consent, error, text, downloaded, retry, discard, request, finish, download,
+    isHost, test, administrator, phase, progress, consent, error, text, uncertain, downloaded, retry, discard, request, finish, download,
     edit: (value: string) => { setText(value); setDownloaded(false) },
     protected: phase === 'processing' || phase === 'failed' || (phase === 'ready' && !downloaded),
+    muteRemote(value: boolean) {
+      remoteMuted.current = value
+      input.current?.muteRemote(value)
+    },
     receive: (command: Command) => {
       const decoded = consentWire(command, test, false)
       if (decoded) change(decoded, false)

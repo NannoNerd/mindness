@@ -151,7 +151,10 @@ export function useVisit(target: VisitTarget) {
         stream: stream => { other.current = stream; setRemote(stream) },
         command: command => {
           if (command === 'leave') finish()
-          else if (command === 'muted' || command === 'audible') setTheirMic(command === 'audible')
+          else if (command === 'muted' || command === 'audible') {
+            setTheirMic(command === 'audible')
+            transcript.muteRemote(command === 'muted')
+          }
           else if (command === 'hidden' || command === 'visible') setTheirCamera(command === 'visible')
           else transcript.receive(command)
         },

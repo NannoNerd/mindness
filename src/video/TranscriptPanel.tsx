@@ -46,7 +46,7 @@ export function TranscriptPanel({ tx, connected, inserted = false }: { tx: Trans
       {connected && <>
         {isHost && consent === 'idle' && <>
           <p>Explique ao {guest} como o texto será usado. Após a autorização, o áudio fica temporariamente nesta aba. Ao encerrar, o Whisper gera a transcrição em português neste dispositivo.{!test && ' O texto será salvo nas anotações privadas da sessão.'}</p>
-          <p>O primeiro uso baixa cerca de 100 MB do modelo e dos componentes. Mantenha a aba aberta até concluir.</p>
+          <p>Para evitar eco, use fones de ouvido, especialmente se os aparelhos estiverem no mesmo ambiente. O primeiro uso baixa cerca de 100 MB. Mantenha a aba aberta até concluir.</p>
           <button className="button button-primary" disabled={phase === 'preparing'} onClick={tx.request}>
             <Icon name="send" /> {phase === 'preparing' ? 'Preparando…' : 'Solicitar transcrição'}
           </button>
@@ -74,12 +74,15 @@ export function TranscriptPanel({ tx, connected, inserted = false }: { tx: Trans
           <progress aria-label="Progresso da transcrição" max={progress?.total || 1} value={progress && !progress.loading ? progress.completed : undefined} />
           <p>A chamada terminou. Mantenha a aba aberta. O tempo depende da duração da sessão e do dispositivo.</p>
         </>}
-        {phase === 'empty' && <p role="status">Não foi possível identificar fala no período autorizado.</p>}
+        {phase === 'empty' && <p role="status">{tx.uncertain
+          ? 'Os trechos reconhecidos tinham baixa confiança ou repetições. Nenhum texto foi gerado.'
+          : 'Não foi possível identificar fala no período autorizado.'}</p>}
         {phase === 'failed' && <>
           <p role="alert" className="notice notice-error">A transcrição não terminou. Confira a conexão para baixar o modelo e tente novamente. O áudio temporário permanece nesta aba para a nova tentativa.</p>
           <button className="button button-primary" onClick={tx.retry}>Tentar novamente</button>
         </>}
         {phase === 'ready' && <>
+          {tx.uncertain && <p role="status">Omitimos trechos com baixa confiança ou repetições. A transcrição está incompleta.</p>}
           <p role="status">A IA pode trocar palavras ou omitir falas. Revise o texto e a identificação dos participantes antes de usar.</p>
           {test ? <label className="field">Texto da transcrição
             <textarea autoComplete="off" spellCheck={false} rows={12} value={tx.text} onChange={event => tx.edit(event.target.value)} />
