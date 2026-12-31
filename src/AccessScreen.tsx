@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { AccountScreen } from './AccountScreen'
 import type { Account } from './account'
+import { PatientPortal } from './video/PatientPortal'
 import { Brand, Icon } from './ui'
 
 export function AccessScreen({ kind, account, retry, signOut }: {
@@ -29,25 +30,23 @@ export function AccessScreen({ kind, account, retry, signOut }: {
     return <AccountScreen account={account} onBack={() => setInAccount(false)} />
   }
 
+  if (patient && account) {
+    return <PatientPortal accountLabel={account.email || account.name} openAccount={() => setInAccount(true)}
+      busy={busy} error={error} leave={leave} />
+  }
+
   return (
     <main className="auth-layout">
       <div className="auth-main">
         <header className="auth-brand"><Brand /></header>
         <section className="auth-content" aria-labelledby="access-title">
           <div className="auth-eyebrow"><span />ACESSO MINDNESS</div>
-          <h1 id="access-title">{patient ? 'Conta de paciente.' : 'Acesso indisponível.'}</h1>
+          <h1 id="access-title">Acesso indisponível.</h1>
           <p className="auth-intro">
-            {patient
-              ? 'Esta conta foi cadastrada como paciente. As funções de gestão do consultório são exclusivas da médica e da administração.'
-              : 'Não foi possível confirmar o papel desta conta. Tente novamente ou saia da conta.'}
+            Não foi possível confirmar o papel desta conta. Tente novamente ou saia da conta.
           </p>
           {error && <p className="notice notice-error" role="alert">Não foi possível sair. Tente novamente.</p>}
           <div className="auth-form">
-            {patient && account && (
-              <button type="button" className="button button-secondary patient-account" onClick={() => setInAccount(true)} disabled={busy}>
-                <Icon name="person-circle" /> <span>Minha conta · {account.email || account.name}</span> <Icon name="chevron-right" />
-              </button>
-            )}
             {retry && (
               <button type="button" className="button button-primary auth-submit" onClick={retry} disabled={busy}>
                 Tentar novamente <Icon name="arrow-repeat" />
@@ -58,7 +57,7 @@ export function AccessScreen({ kind, account, retry, signOut }: {
             </button>
           </div>
         </section>
-        <div className="auth-footer"><Icon name="shield-lock" /> {patient ? 'Acesso de paciente' : 'Acesso protegido'}</div>
+        <div className="auth-footer"><Icon name="shield-lock" /> Acesso protegido</div>
       </div>
       <div className="auth-photo" aria-hidden="true" />
     </main>

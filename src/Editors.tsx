@@ -4,7 +4,7 @@ import {
   dataError, formatLabels, statusLabels, type Appointment, type Patient,
   type PatientInput, type SessionFormat, type SessionInput, type SessionStatus,
 } from './model'
-import { canOpen } from './video/protocol'
+import { ProfileLink } from './video/PatientPortal'
 import { EmptyState, Icon, Loading } from './ui'
 
 function EditorDialog({ title, busy, dismiss, children }: {
@@ -56,6 +56,7 @@ export function PatientEditor({ patient, dismiss, save }: {
   dismiss: () => void
   save: (input: PatientInput) => Promise<void>
 }) {
+  const [detailsChanged, setDetailsChanged] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -92,15 +93,16 @@ export function PatientEditor({ patient, dismiss, save }: {
         </div>
         <div className="field">
           <label htmlFor="patient-email">E-mail <span>opcional</span></label>
-          <input id="patient-email" name="email" type="email" autoComplete="off" defaultValue={patient?.email ?? ''} maxLength={254} />
+          <input onChange={() => setDetailsChanged(true)} id="patient-email" name="email" type="email" autoComplete="off" defaultValue={patient?.email ?? ''} maxLength={254} />
         </div>
         <div className="field">
           <label htmlFor="patient-phone">Telefone <span>opcional</span></label>
           <input id="patient-phone" name="phone" type="tel" autoComplete="off" defaultValue={patient?.phone ?? ''} maxLength={32} />
         </div>
         <label className="checkbox-field">
-          <input name="active" type="checkbox" defaultChecked={patient?.active ?? true} /> Paciente ativo
+          <input onChange={() => setDetailsChanged(true)} name="active" type="checkbox" defaultChecked={patient?.active ?? true} /> Paciente ativo
         </label>
+        {patient && <ProfileLink patient={patient} changed={detailsChanged} />}
         {error && <p role="alert" className="notice notice-error">{error}</p>}
         <EditorActions dismiss={dismiss} busy={busy} />
       </form>
@@ -108,25 +110,22 @@ export function PatientEditor({ patient, dismiss, save }: {
   )
 }
 
-export function SessionEditor({ appointment, online, openVideo, startTest, date, patients, patientsPending, patientsError, dismiss, addPatient, save }: {
+export function SessionEditor({ appointment, online, date, patients, patientsPending, patientsError, dismiss, addPatient, save }: {
   appointment: Appointment | undefined
   online: boolean
-  openVideo: ((row: Appointment) => void) | undefined
-  startTest: (() => void) | undefined
   date: string
   patients: Patient[]
   patientsPending: boolean
   patientsError: boolean
   dismiss: () => void
   addPatient: () => void
-  save: (input: SessionInput, startVideo: boolean) => Promise<void>
+  save: (input: SessionInput) => Promise<void>
 }) {
   const [format, setFormat] = useState<SessionFormat>(appointment?.format ?? (online ? 'online' : 'in_person'))
   const [status, setStatus] = useState<SessionStatus>(appointment?.status ?? 'scheduled')
   const [initialTime] = useState(() => appointment ? timeOf(appointment.starts_at)
     : online && date === dayOf(new Date()) ? timeOf(new Date()) : '09:00')
   const videoSession = format === 'online' && status === 'scheduled'
-  const [edited, setEdited] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const eligible = patients.filter((patient) => patient.active || patient.id === appointment?.patient_id)
@@ -150,12 +149,7 @@ export function SessionEditor({ appointment, online, openVideo, startTest, date,
       setError('Informe uma duração entre 15 e 180 minutos.')
       return
     }
-    const launch = Boolean(openVideo && videoSession && (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'video')
     const end = new Date(startsAt.getTime() + length * 60_000)
-    if (launch && end.getTime() + 3600000 <= Date.now()) {
-      setError('O horário dessa sala já passou. Atualize a data e o horário para iniciar a chamada.')
-      return
-    }
     setBusy(true)
     setError('')
     try {
@@ -164,7 +158,7 @@ export function SessionEditor({ appointment, online, openVideo, startTest, date,
         starts_at: startsAt.toISOString(),
         ends_at: end.toISOString(),
         format, status,
-      }, launch)
+      })
     } catch (cause) {
       setError(dataError(cause))
       setBusy(false)
@@ -185,7 +179,7 @@ export function SessionEditor({ appointment, online, openVideo, startTest, date,
     />
   } else {
     body = (
-      <form className="editor-form" onChange={() => setEdited(true)} onSubmit={submit}>
+      <form className="editor-form" onSubmit={submit}>
         <div className="field">
           <label htmlFor="session-patient">Paciente</label>
           <select id="session-patient" name="patient" defaultValue={appointment?.patient_id ?? ''} required autoFocus>
@@ -224,44 +218,13 @@ export function SessionEditor({ appointment, online, openVideo, startTest, date,
           </div>
         )}
         {error && <p role="alert" className="notice notice-error">{error}</p>}
-        {videoSession && openVideo && (
-          <div className="launch-block">
-            <button className="button button-primary" type="submit" value="video" disabled={busy}
-              onClick={event => {
-                if (appointment && !edited && canOpen(appointment, Date.now())) {
-                  event.preventDefault()
-                  openVideo(appointment)
-                }
-              }}>
-              <Icon name="camera-video" />
-              {appointment ? edited ? 'Salvar e iniciar videochamada' : 'Iniciar videochamada' : 'Agendar e iniciar videochamada'}
-            </button>
-            <p>Você entra na sala para testar a câmera e enviar o convite. O paciente só entra quando você admitir.</p>
-          </div>
-        )}
-        {appointment?.format === 'online' && appointment.status === 'completed' && openVideo && !edited &&
-          <button type="button" className="button button-secondary" onClick={() => openVideo(appointment)}>Ver resumo da sessão</button>}
-        {videoSession && openVideo ? (
-          <div className="editor-actions">
-            <button type="button" className="text-button" onClick={dismiss} disabled={busy}>Cancelar</button>
-            <button type="submit" className="button button-secondary" disabled={busy}>
-              {busy ? 'Salvando…' : appointment ? 'Salvar alterações' : 'Apenas agendar'}
-            </button>
-          </div>
-        ) : <EditorActions dismiss={dismiss} busy={busy} />}
+        {videoSession && !appointment && <p className="session-hint">Após salvar, abra a sessão para compartilhar o link, iniciar a chamada e fazer anotações.</p>}
+        <EditorActions dismiss={dismiss} busy={busy} />
       </form>
     )
   }
 
   return <EditorDialog title={appointment ? 'Editar sessão' : online ? 'Nova sessão online' : 'Nova sessão'} dismiss={dismiss} busy={busy}>
-    {startTest && videoSession && !appointment && (
-      <div className="launch-block test-launch">
-        <button type="button" className="button button-secondary" disabled={busy} onClick={() => {
-          if (!edited || window.confirm('Abrir a sala de teste e sair sem salvar este agendamento?')) startTest()
-        }}><Icon name="camera-video" /> Iniciar videochamada de teste</button>
-        <p>O teste abre uma sala separada, sem paciente ou agendamento. Use o formulário para agendar uma consulta com a médica.</p>
-      </div>
-    )}
     {body}
   </EditorDialog>
 }

@@ -89,6 +89,12 @@ export function Workspace({ account, data, doctor = false, administrator = false
   }
 
   function openSession(appointment: Appointment) {
+    if (demo || appointment.status === 'canceled') editSession(appointment)
+    else setVisit(appointment)
+  }
+
+  function editSession(appointment: Appointment) {
+    setVisit(null)
     setEditor({ kind: 'session', date: dayOf(appointment.starts_at), appointment })
   }
 
@@ -121,9 +127,9 @@ export function Workspace({ account, data, doctor = false, administrator = false
     return <Visit target={{ kind: 'test' }} onBack={() => setTestingCall(false)} />
   }
 
-  if (doctor && visit && !demo) {
-    return <Visit target={{ kind: 'clinical', host: { session: visit, patient: byId.get(visit.patient_id)?.name ?? 'Paciente' } }}
-      onBack={() => { setVisit(null); retry() }} />
+  if ((doctor || administrator) && visit && !demo) {
+    return <Visit target={{ kind: 'clinical', host: { session: visit, administrator, patient: byId.get(visit.patient_id)?.name ?? 'Paciente' } }}
+      key={visit.id} onEdit={() => editSession(visit)} onBack={() => { setVisit(null); retry() }} />
   }
 
   if (inAccount && !demo) {
@@ -221,12 +227,12 @@ export function Workspace({ account, data, doctor = false, administrator = false
             />
           )}
           {page === 'telemedicine' && !demo && (
-            <Telemedicine appointments={sessions.data ?? []} patients={byId} doctor={doctor} startTest={startTest}
+            <Telemedicine appointments={sessions.data ?? []} patients={byId} startTest={startTest}
               pending={sessions.pending || patients.pending} error={sessions.error || patients.error}
               week={agenda.week} today={today}
               goToWeek={day => setAgenda({ week: startOfWeek(day), day: null })}
               add={() => addSession(agenda.week === currentWeek ? today : agenda.week)}
-              edit={openSession} open={setVisit} retry={retry} />
+              edit={editSession} open={openSession} retry={retry} />
           )}
           {page === 'patients' && (
             <Patients patients={patients.data ?? []} pending={patients.pending} error={patients.error} open={openPatient} retry={retry} />
@@ -249,15 +255,13 @@ export function Workspace({ account, data, doctor = false, administrator = false
         <SessionEditor
           date={editor.date}
           online={page === 'telemedicine'}
-          startTest={startTest}
-          openVideo={doctor && !demo ? row => { setEditor(null); setVisit(row) } : undefined}
           appointment={editor.appointment}
           patients={patients.data ?? []}
           patientsPending={patients.pending}
           patientsError={patients.error}
           addPatient={() => openPatient()}
           dismiss={() => setEditor(null)}
-          save={async (input, startVideo) => {
+          save={async (input) => {
             const saved = await data.saveAppointment(editor.appointment?.id, input)
             setSessionRevision((previous) => previous + 1)
             if (page === 'agenda' || page === 'telemedicine') {
@@ -265,13 +269,11 @@ export function Workspace({ account, data, doctor = false, administrator = false
               setAgenda({ week: startOfWeek(savedDay), day: agenda.day ? savedDay : null })
             }
             setEditor(null)
-            if (startVideo && doctor && !demo && saved.format === 'online' && saved.status === 'scheduled') {
+            if (!demo && (doctor || administrator) && saved.format === 'online' && saved.status === 'scheduled') {
               setVisit(saved)
               return
             }
-            setConfirmation(editor.appointment ? 'Sessão atualizada.' : input.format === 'online'
-              ? doctor ? 'Sessão agendada. Use “Iniciar videochamada” em Telemedicina.' : 'Sessão agendada para a médica iniciar.'
-              : 'Sessão agendada.')
+            setConfirmation(editor.appointment ? 'Sessão atualizada.' : 'Sessão agendada.')
           }}
         />
       )}

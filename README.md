@@ -2,7 +2,7 @@
 
 Área privada de gestão para um consultório de psicanálise. A primeira versão reúne login por e-mail e senha, recuperação de acesso, cadastro de pacientes e uma agenda semanal para marcar, editar, realizar e cancelar sessões.
 
-Os perfis de profissional e administração compartilham os dados do consultório. O perfil de paciente tem acesso apenas à própria conta. O banco aplica políticas de acesso por registro e impede sobreposição de horários na mesma agenda. Os formulários coletam dados cadastrais básicos e informações administrativas da sessão.
+Os perfis de profissional e administração compartilham os dados do consultório. O perfil de paciente permite gerenciar a própria conta e, depois do vínculo, consultar as próprias sessões agendadas. O banco aplica políticas de acesso por registro e impede sobreposição de horários na mesma agenda. Os formulários coletam dados cadastrais básicos e informações administrativas da sessão.
 
 ## Prévia com dados fictícios
 
@@ -28,34 +28,44 @@ O fuso padrão é `America/Sao_Paulo`. Se o consultório operar em outro fuso, d
 
 Clique no nome ou e-mail na barra lateral ou no cabeçalho do celular. A tela **Minha conta** permite salvar o nome de exibição ou alterar a senha. O nome fica em `user_metadata.full_name` e é atualizado também quando a outra janela volta a receber o foco. A troca de senha pede a senha atual e a confirmação de uma nova senha diferente, com pelo menos 10 caracteres. O e-mail de login é somente para leitura.
 
-A autenticação é compartilhada entre as duas versões. O perfil de acesso vem de `public.user_roles` e independe do nome de exibição. As contas de pacientes também podem abrir **Minha conta** pela tela de acesso restrito.
+A autenticação é compartilhada entre as duas versões. O perfil de acesso vem de `public.user_roles` e independe do nome de exibição. As contas de pacientes também podem abrir **Minha conta** pela tela **Minhas sessões**.
 
 ## Atendimentos de telemedicina
 
-1. Em **Telemedicina → Nova sessão online**, escolha o paciente e o horário. A médica pode **Apenas agendar** ou **Agendar e iniciar videochamada**. Para uma sessão já marcada, use **Iniciar videochamada** na semana do atendimento. A administração pode agendar sessões. A sala clínica, o pedido de transcrição de consultas e o resumo clínico são exclusivos da conta da médica.
-2. Na sala, use **Copiar link do paciente** e envie o convite por um canal privado. O link usa o domínio da Lovable, inclusive quando a médica está no Sites. O paciente acessa sem cadastro a partir de 30 minutos antes da sessão. A sala expira uma hora depois do fim agendado. Alterar o horário, paciente, modalidade ou situação invalida o convite.
-3. Ative os dispositivos. O paciente deve escolher **Pedir para entrar**. Confira a identidade por um canal conhecido e compare o código nas duas telas antes de **Admitir paciente**. Em caso de dúvida, use **Invalidar e gerar outro link**.
+1. Em **Telemedicina → Nova sessão online**, escolha o paciente e o horário. Ao salvar, a sessão abre com os controles da chamada e o editor. Para voltar a uma sessão, selecione o atendimento na **Agenda** ou use **Telemedicina → Abrir sessão**.
+2. A médica ou a administração pode usar **Compartilhar link** antes de ligar a câmera. O convite abre no domínio público do Mindness na Lovable, inclusive quando gerado pelo Sites. Envie o link somente ao paciente por um canal privado. Ele permite solicitar a entrada sem login. Reagendar, mudar o paciente, a modalidade ou a situação da sessão invalida o convite.
+3. Dentro da sessão, selecione **Iniciar videochamada** e permita o uso da câmera e do microfone. O paciente entra pelo perfil ou pelo link a partir de 30 minutos antes do horário. A sala expira uma hora após o fim agendado. O paciente testa os dispositivos e seleciona **Pedir para entrar**. Confirme a identidade pelo canal habitual e confira o código nos dois aparelhos antes de **Admitir paciente**. Em caso de dúvida, recuse a entrada e troque o link.
 
-### Videochamada de teste da administração
+### Perfil do paciente
 
-1. Na conta de administração, abra **Telemedicina → Iniciar videochamada de teste**. O mesmo botão está em **Nova sessão online**. O teste não cria agendamento e dispensa cadastro de paciente.
-2. Selecione **Copiar link de teste** e abra o convite em outro aparelho. Mantenha a aba da administração aberta. Nos dois aparelhos, permita a câmera e o microfone. Use fones de ouvido se estiverem no mesmo ambiente.
-3. No segundo aparelho, selecione **Pedir para entrar**. Confira o código nas duas telas e clique em **Admitir convidado** na conta administrativa. Para testar a transcrição, use apenas informações fictícias, solicite autorização e confirme ou recuse pelo outro aparelho. Ao terminar, clique em **Encerrar → Confirmar e sair**.
-4. A sala de teste tem convite e controle de acesso próprios. A função `video_test_room` mantém uma vaga temporária por administrador, com identificadores aleatórios para a sala e os participantes. O convite perde a validade ao encerrar ou após 90 segundos sem contato da administração com o servidor. Nenhum dado clínico é associado ao teste. A transcrição autorizada é local e identifica Administração e Convidado.
+Crie e confirme uma conta em **Lovable Cloud → Users** com o e-mail do paciente e a função `patient`. Mantenha o cadastro público desativado. No Mindness, abra o cadastro ativo em **Pacientes**, confira a identidade e o e-mail e selecione **Vincular perfil**. Cada conta pode ser vinculada a um único cadastro. Alterar o e-mail cadastral ou inativar o paciente remove o vínculo. **Desvincular perfil** retira o acesso pelo perfil. Para invalidar um convite já compartilhado, troque o link na sala.
 
-### Transcrição opcional em português
+Depois de entrar no Mindness, o paciente abre **Minhas sessões**, escolhe o atendimento e seleciona **Entrar na videochamada**. O banco verifica o vínculo a cada consulta. O paciente vê apenas os próprios horários agendados, sem acesso às anotações, transcrições e resumos.
 
-- Durante a chamada, explique a finalidade, quem terá acesso ao texto e como ele será protegido. Selecione **Solicitar transcrição**. O paciente recebe o pedido na tela com as opções **Não autorizar** e **Autorizar transcrição**. A autorização na interface vale apenas para essa chamada e não constitui um registro documental do consentimento.
-- A transmissão ao vivo continua independente da escolha. Somente após o aceite, os dois microfones alimentam uma memória temporária na aba da médica. O vídeo não é gravado. A recusa impede a captura para transcrição. O paciente pode **Retirar autorização** e a médica pode cancelar durante a chamada. Nos dois casos o áudio temporário é descartado. Uma interrupção inesperada da conexão também descarta o áudio.
-- Para finalizar normalmente, use **Encerrar → Confirmar e sair**. Havendo autorização ativa, o Whisper gera automaticamente o texto na aba da médica. Os trechos são organizados por tempo de chamada e microfone. Mantenha a aba aberta até terminar. Use um computador com Chrome ou Edge atualizado. O primeiro uso baixa cerca de 100 MB de componentes públicos de jsDelivr e Hugging Face (Transformers.js e Whisper Base). A transcrição usa a CPU do dispositivo e pode demorar em consultas longas.
-- O aplicativo não envia áudio, vídeo ou texto da transcrição para o banco ou um serviço de IA. Não cria arquivo de mídia. O áudio é descartado após processar. Em caso de erro da IA, permanece apenas em memória para tentar novamente ou descartar. Sair da sala de revisão ou recarregar a página elimina os dados temporários. A transcrição não é recuperável no histórico. Revise falas, nomes e possíveis omissões. A médica pode **Baixar transcrição em TXT** se tiver autorização para conservar o texto. Proteja o arquivo de acordo com as regras de sigilo do consultório.
-- O resumo permanece separado. **Montar resumo** organiza as anotações e os próximos passos com a data e a duração medida. **Salvar resumo** guarda o texto revisado na Lovable Cloud. Ao encerrar, atualize a situação da consulta na agenda quando apropriado.
+### Anotações e transcrição opcional
+
+- Em **Anotações da sessão**, a médica e a administração podem escrever antes, durante e depois do atendimento. O editor também está disponível em sessões presenciais. Ele preserva títulos, negrito, itálico, sublinhado e listas. A Lovable Cloud guarda um documento por sessão. Confira **Salvo às** antes de sair. Com o editor aberto e sem mudanças pendentes, o aplicativo consulta a versão salva ao retomar o foco e a cada 12 segundos.
+- Se outra pessoa salvar alterações antes de você, o editor avisa sobre o conflito. Baixe uma cópia em TXT e compare o texto com a versão salva antes de incorporar as diferenças. Proteja o arquivo de acordo com as regras de sigilo do consultório. A existência de anotações ou de resumo impede a troca de paciente na sessão.
+- Explique o uso e a retenção do texto ao paciente e clique em **Solicitar transcrição**. O paciente pode recusar e continuar a chamada. Somente após o aceite o aplicativo coleta o áudio dos dois microfones para transcrição. Ao **Retirar autorização**, cancelar a transcrição ou perder a conexão inesperadamente, o áudio temporário é descartado. O aceite vale apenas para esta chamada. A interface não mantém um histórico documental do consentimento.
+- Use **Encerrar → Confirmar e sair**. Com autorização ativa, o Whisper processa o áudio no navegador de quem iniciou a sessão e acrescenta as falas ao fim do documento. Mantenha a aba aberta até a conclusão e o salvamento. Revise o texto e a identificação dos participantes. O aplicativo não grava vídeo e não envia áudio ao banco ou a serviços de IA. O áudio temporário é descartado após o processamento. Se o modelo falhar, ele fica em memória para uma nova tentativa até o descarte ou fechamento da aba.
+- Prefira Chrome ou Edge atualizado em um computador. No primeiro uso, o navegador baixa cerca de 100 MB de componentes públicos de jsDelivr e Hugging Face (Transformers.js e Whisper Base). O processamento depende da CPU e pode demorar em sessões longas.
+- O resumo anterior continua separado e restrito à médica. **Montar resumo** organiza os pontos e os próximos passos, e **Salvar resumo** conserva a versão revisada. Atualize a situação do atendimento na agenda quando apropriado.
+
+### Teste da administração
+
+Em **Telemedicina → Testar câmera e microfone → Iniciar videochamada de teste**, use **Copiar link de teste** e abra o convite em outro aparelho. Confira o código e selecione **Admitir convidado**. Use somente dados fictícios. Essa sala temporária não cria sessão nem documento. A transcrição autorizada fica apenas na aba da administração. O convite de teste expira ao encerrar ou depois de 90 segundos sem contato com a administração.
 
 A chamada usa WebRTC. O navegador consulta o STUN da Cloudflare para descobrir o caminho da conexão. Os participantes podem conhecer os endereços IP de rede um do outro. O Supabase Realtime transporta apenas a negociação em um canal aleatório liberado depois da admissão. Os comandos de consentimento trafegam pelo canal de dados da conexão. A instalação atual não inclui um servidor TURN de produção. Algumas redes corporativas, móveis ou com NAT restritivo podem impedir chamadas diretas. Teste antes do atendimento, use uma aba HTTPS com permissão para câmera e microfone e combine um plano alternativo de contato. Antes de atender pacientes reais, revise os procedimentos de consentimento, sigilo e retenção de dados e a adequação dos provedores.
 
 ### Testes locais da telemedicina
 
-Após configurar os perfis em um banco local de testes vazio, aplique [o esquema de teste](tests/telemedicine.sql) e execute [os testes de integração](tests/telemedicine.integration.sql). Para a sala administrativa, aplique [o esquema da sala de teste](tests/video-test-room.sql) e execute [a integração de permissões e convites](tests/video-test-room.integration.sql). Os testes de integração usam transações revertidas no final. A manutenção do banco da Lovable Cloud deve seguir o fluxo de migrações da Lovable. O comando `npm test` inclui os testes dos convites, horários, consentimento, descarte de áudio, transcrição local e composição do resumo.
+Use um banco isolado e vazio com as migrações iniciais e os perfis de teste. Para validar as permissões de cada etapa, execute os pares na ordem indicada. Cada teste de integração reverte a transação ao terminar.
+
+1. Aplique [as salas clínicas originais](tests/telemedicine.sql) e execute [a integração inicial](tests/telemedicine.integration.sql).
+2. Aplique [a sala de teste](tests/video-test-room.sql) e execute [a integração da sala de teste](tests/video-test-room.integration.sql).
+3. Aplique [os vínculos, documentos e permissões atuais](tests/session-workspace.sql) e execute [a integração da sessão](tests/session-workspace.integration.sql). Esta etapa libera a administração para iniciar chamadas também nas sessões agendadas.
+
+O comando `npm test` cobre o editor, a janela de entrada, o consentimento, o processamento e descarte de áudio, além das demais funções da aplicação. Na Lovable Cloud, aplique mudanças de estrutura pelo fluxo oficial de migrações do projeto.
 
 ## Dados compartilhados entre o Sites e a Lovable
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { consentAfter, stopwatch, type Command, type Consent } from './protocol'
+import { consentWire, consentAfter, stopwatch, type Command, type Consent } from './protocol'
 import { prepareVoice, transcribe, wipe, type SpeechPart, type SpeechProgress, type VoiceInput } from './speech'
 
 type Phase = 'idle' | 'preparing' | 'processing' | 'failed' | 'empty' | 'ready'
@@ -8,7 +8,7 @@ type Connection = {
   streams: () => { local: MediaStream | null; remote: MediaStream | null; offset: number }
 }
 
-export function useTranscript(isHost: boolean, test: boolean, connection: Connection) {
+export function useTranscript(isHost: boolean, test: boolean, administrator: boolean, connection: Connection) {
   const [consent, setConsent] = useState<Consent>('idle')
   const [phase, setPhase] = useState<Phase>('idle')
   const [error, setError] = useState('')
@@ -57,7 +57,7 @@ export function useTranscript(isHost: boolean, test: boolean, connection: Connec
     if (closed.current) return
     const next = consentAfter(state.current, command, outgoing ? isHost : !isHost)
     if (next === state.current) return
-    if (outgoing && !connection.send(command)) {
+    if (outgoing && !connection.send(consentWire(command, test, true)!)) {
       release()
       move('canceled')
       setError('A conexão foi interrompida.')
@@ -110,7 +110,8 @@ export function useTranscript(isHost: boolean, test: boolean, connection: Connec
     try {
       const lines = await transcribe(parts, controller.signal, setProgress)
       if (controller.signal.aborted) return
-      const speaker = (part: SpeechPart) => test ? (part.speaker === 'Médica' ? 'Administração' : 'Convidado') : part.speaker
+      const speaker = (part: SpeechPart) => part.speaker === 'Médica'
+        ? (administrator ? 'Administração' : 'Médica') : test ? 'Convidado' : 'Paciente'
       const result = parts.map((part, i) => lines[i]
         ? `[${stopwatch(part.second)}] ${speaker(part)} · ${lines[i]}` : '').filter(Boolean).join('\n\n')
       wipe(parts)
@@ -169,10 +170,13 @@ export function useTranscript(isHost: boolean, test: boolean, connection: Connec
   }
 
   return {
-    isHost, test, phase, progress, consent, error, text, downloaded, retry, discard, request, finish, download,
+    isHost, test, administrator, phase, progress, consent, error, text, downloaded, retry, discard, request, finish, download,
     edit: (value: string) => { setText(value); setDownloaded(false) },
     protected: phase === 'processing' || phase === 'failed' || (phase === 'ready' && !downloaded),
-    receive: (command: Command) => change(command, false),
+    receive: (command: Command) => {
+      const decoded = consentWire(command, test, false)
+      if (decoded) change(decoded, false)
+    },
     send: (command: Command) => change(command, true),
   }
 }

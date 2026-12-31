@@ -68,6 +68,7 @@ export function normalizedSearch(value: string) {
 export function dataError(error: unknown) {
   const code = typeof error === 'object' && error !== null && 'code' in error ? error.code : null
   if (code === '23P01') return 'Já existe uma sessão nesse horário. Escolha outro horário.'
+  if (code === '23514') return 'Confira os dados. Sessões com anotações ou resumo não podem mudar de paciente.'
   if (code === '23503') return 'O paciente selecionado não está disponível. Atualize a página e tente novamente.'
   if (code === '42501' || code === 'PGRST116') return 'Seu acesso a este registro mudou. Atualize a página e tente novamente.'
   return 'Não foi possível salvar. Tente novamente.'

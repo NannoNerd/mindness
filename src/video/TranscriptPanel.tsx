@@ -5,7 +5,7 @@ import type { useTranscript } from './useTranscript'
 type Transcript = ReturnType<typeof useTranscript>
 
 function Permission({ tx }: { tx: Transcript }) {
-  const host = tx.test ? 'administração' : 'médica'
+  const host = tx.administrator ? 'administração' : 'médica'
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const dialog = ref.current!
@@ -18,7 +18,9 @@ function Permission({ tx }: { tx: Transcript }) {
       <div className="editor-header"><h2 id="consent-title">Autorizar transcrição?</h2></div>
       <div className="editor-form" id="consent-info">
         <p>A {host} solicita sua autorização para transcrever esta conversa com inteligência artificial.</p>
-        <p>Se você aceitar, o áudio das duas pessoas será mantido temporariamente no dispositivo da {host} a partir de agora. Ao final, a IA gera um texto que só ela poderá revisar e baixar. O aplicativo não salva o vídeo nem envia o áudio para um serviço de IA.</p>
+        <p>Se aceitar, o áudio das duas pessoas será processado no dispositivo da {host} a partir da sua autorização. O aplicativo não salva o vídeo nem envia o áudio para um serviço de IA.</p>
+        <p>{tx.test ? 'O texto deste teste ficará na aba da administração, que poderá revisá-lo e baixá-lo.' :
+          'Ao encerrar, o texto será salvo nas anotações privadas desta sessão na nuvem. Apenas a médica e a administração poderão ler, editar e baixar esse texto.'}</p>
         <p>Você pode recusar e continuar a chamada. Se retirar a autorização durante a chamada, o áudio temporário será descartado.</p>
         <button className="button button-secondary" onClick={() => tx.send('tx-decline')}>Não autorizar</button>
         <button className="button button-primary" onClick={() => tx.send('tx-accept')}>Autorizar transcrição</button>
@@ -27,8 +29,8 @@ function Permission({ tx }: { tx: Transcript }) {
   )
 }
 
-export function TranscriptPanel({ tx, connected }: { tx: Transcript; connected: boolean }) {
-  const { consent, phase, progress, isHost, test } = tx
+export function TranscriptPanel({ tx, connected, inserted = false }: { tx: Transcript; connected: boolean; inserted?: boolean }) {
+  const { consent, phase, progress, isHost, test, administrator } = tx
   const guest = test ? 'convidado' : 'paciente'
   const result = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -43,7 +45,7 @@ export function TranscriptPanel({ tx, connected }: { tx: Transcript; connected: 
       <h2><Icon name="chat-square-text" /> {phase === 'ready' ? 'Transcrição da sessão' : 'Transcrição com IA'}</h2>
       {connected && <>
         {isHost && consent === 'idle' && <>
-          <p>Explique ao {guest} como o texto será usado. Após a autorização, o áudio fica temporariamente nesta aba. Ao encerrar, o Whisper gera a transcrição em português neste dispositivo.</p>
+          <p>Explique ao {guest} como o texto será usado. Após a autorização, o áudio fica temporariamente nesta aba. Ao encerrar, o Whisper gera a transcrição em português neste dispositivo.{!test && ' O texto será salvo nas anotações privadas da sessão.'}</p>
           <p>O primeiro uso baixa cerca de 100 MB do modelo e dos componentes. Mantenha a aba aberta até concluir.</p>
           <button className="button button-primary" disabled={phase === 'preparing'} onClick={tx.request}>
             <Icon name="send" /> {phase === 'preparing' ? 'Preparando…' : 'Solicitar transcrição'}
@@ -55,7 +57,7 @@ export function TranscriptPanel({ tx, connected }: { tx: Transcript; connected: 
         </>}
         {running && <>
           <p role="status">{consent === 'accepted' ? 'Autorização enviada. Aguardando confirmação.' :
-            `Transcrição autorizada. O texto será gerado no dispositivo da ${test ? 'administração' : 'médica'} ao encerrar a chamada.`}</p>
+            `Transcrição autorizada. O texto será gerado no dispositivo da ${administrator ? 'administração' : 'médica'} ao encerrar a chamada.`}</p>
           <button className="button button-secondary" onClick={() => tx.send(isHost ? 'tx-stop' : 'tx-revoke')}>
             {isHost ? 'Cancelar transcrição e descartar áudio' : 'Retirar autorização'}
           </button>
@@ -79,16 +81,16 @@ export function TranscriptPanel({ tx, connected }: { tx: Transcript; connected: 
         </>}
         {phase === 'ready' && <>
           <p role="status">A IA pode trocar palavras ou omitir falas. Revise o texto e a identificação dos participantes antes de usar.</p>
-          <label className="field">Texto da transcrição
+          {test ? <label className="field">Texto da transcrição
             <textarea autoComplete="off" spellCheck={false} rows={12} value={tx.text} onChange={event => tx.edit(event.target.value)} />
-          </label>
-          <p>O áudio temporário foi descartado. O texto fica nesta aba{test ? '.' : ' e não é incluído automaticamente no resumo.'}</p>
+          </label> : <p>{inserted ? 'Transcrição incluída nas anotações. Confira o salvamento no editor antes de sair.' : 'Aguardando o editor para inserir a transcrição. Você pode baixar uma cópia agora.'}</p>}
+          <p>O áudio temporário foi descartado.{test && ' O texto fica nesta aba.'}</p>
           <button className="button button-primary" onClick={tx.download} disabled={!tx.text.trim()}>
             <Icon name="download" /> Baixar transcrição em TXT
           </button>
           {tx.downloaded && <p>Confira o arquivo nos downloads antes de sair.</p>}
         </>}
-        {phase !== 'empty' && <button className="text-button" onClick={() => {
+        {phase !== 'empty' && (test || phase !== 'ready') && <button className="text-button" onClick={() => {
           if (window.confirm('Descartar os dados temporários da transcrição? Esta ação não pode ser desfeita.')) tx.discard()
         }}>{phase === 'ready' ? 'Descartar texto' : 'Cancelar e descartar áudio'}</button>}
       </>}

@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { backend } from '../data'
 import { connectPeer } from './peer'
-import { canOpen, type VisitTarget, type Room, type RoomAction } from './protocol'
+import { type VisitTarget, type Room, type RoomAction } from './protocol'
 import { useTranscript } from './useTranscript'
 
 export function useVisit(target: VisitTarget) {
   const { host, invitation } = target
   const test = target.kind === 'test'
-  const isHost = invitation === undefined
+  const profile = target.kind === 'profile' ? target.appointment : null
+  const isHost = Boolean(host) || (test && invitation === undefined)
   const [peerKey] = useState(() => crypto.randomUUID())
   const [room, setRoom] = useState<Room | null>(null)
   const [error, setError] = useState('')
@@ -30,7 +31,8 @@ export function useVisit(target: VisitTarget) {
   const mounted = useRef(true)
   const lastContact = useRef(0)
   const start = useRef(0)
-  const transcript = useTranscript(isHost, test, {
+  const administrator = test || (host?.administrator ?? room?.administrator ?? false)
+  const transcript = useTranscript(isHost, test, administrator, {
     send: command => peer.current?.send(command) ?? false,
     streams: () => ({
       local: media.current, remote: other.current,
@@ -39,14 +41,15 @@ export function useVisit(target: VisitTarget) {
   })
   const token = room?.channel
   const session = host?.session
-  const roomKey = session?.id ?? invitation
+  const roomKey = session?.id ?? profile?.id ?? invitation
 
   async function rpc(action: RoomAction, request: string | null = null) {
     if (!backend || (!test && !roomKey)) throw Error('unavailable')
     const shared = { p_action: action, p_peer: peerKey, p_request: request }
+    const clinicalAction = !profile ? action : action === 'join' ? 'profile_join' : action === 'wait' ? 'profile_wait' : 'profile_leave'
     const query = test
       ? backend.rpc('video_test_room', { ...shared, p_invitation: invitation ?? null })
-      : backend.rpc('video_room', { ...shared, p_key: roomKey!, p_patient: session?.patient_id ?? null })
+      : backend.rpc('video_room', { ...shared, p_action: clinicalAction, p_key: roomKey!, p_patient: session?.patient_id ?? null })
     const response = await query.abortSignal(AbortSignal.timeout(10000))
     if (response.error || !response.data) throw Error('unavailable')
     return response.data
@@ -97,7 +100,7 @@ export function useVisit(target: VisitTarget) {
       if (response.state === 'early') setError('A entrada abre 30 minutos antes do horário agendado.')
       else if (response.state === 'busy') setError(test
         ? (isHost ? 'Já existe uma chamada de teste ativa em outra aba.' : 'A sala de teste já tem um convidado.')
-        : 'Outra pessoa já ocupa esta vaga. Verifique com a médica e tente novamente.')
+        : isHost ? 'Esta chamada já está aberta em outro dispositivo.' : 'A sala já tem um participante. Confirme o convite com a equipe.')
       else setError('')
     } catch {
       if (!mounted.current || run !== generation.current) return
@@ -116,7 +119,7 @@ export function useVisit(target: VisitTarget) {
     if (invitation && window.location.hash) {
       window.history.replaceState(window.history.state, '', window.location.pathname)
     }
-    if ((test && isHost) || (session && canOpen(session, Date.now()))) void update('open')
+    if (test && isHost) void update('open')
     const unload = () => {
       if (peer.current) peer.current.send('leave')
       cleanup()
@@ -130,8 +133,8 @@ export function useVisit(target: VisitTarget) {
   }, [])
 
   useEffect(() => {
-    if (ended || busy || !room || !['empty', 'waiting', 'admitted'].includes(room.state)) return
-    const timer = window.setTimeout(() => void update(isHost ? 'watch' : 'wait'), token ? 9500 : 2600)
+    if (ended || busy || !room || !['empty', 'waiting', 'admitted', 'preparing'].includes(room.state)) return
+    const timer = window.setTimeout(() => void update(isHost ? 'watch' : room.state === 'preparing' ? 'join' : 'wait'), token ? 9500 : 2600)
     return () => window.clearTimeout(timer)
   }, [room, token, ended, busy, isHost])
 
@@ -203,7 +206,7 @@ export function useVisit(target: VisitTarget) {
   }
 
   return {
-    test, isHost, room, busy, opening, error, local, remote, audible, visible, theirMic, theirCamera, connected, seconds,
+    test, isHost, administrator, profile, room, busy, opening, error, local, remote, audible, visible, theirMic, theirCamera, connected, seconds,
     ended, transcript, update, devices, toggle, finish,
   }
 }

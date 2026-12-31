@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../ui'
 
-export function EquipmentTest({ onClose }: { onClose: () => void }) {
+export function EquipmentTest({ onClose, startTest }: { startTest: (() => void) | undefined; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const video = useRef<HTMLVideoElement>(null)
   const meter = useRef<HTMLMeterElement>(null)
@@ -58,6 +58,7 @@ export function EquipmentTest({ onClose }: { onClose: () => void }) {
         <video autoPlay playsInline muted ref={video} />
         <label className="field">Microfone<meter min="0" max="1" ref={meter} /></label>
         <p role="status">{status}</p>
+        {startTest && <button type="button" className="button button-secondary" onClick={() => { onClose(); startTest() }}>Iniciar videochamada de teste</button>}
         <button className="button button-primary" type="button" onClick={onClose}>Finalizar teste</button>
       </div>
     </dialog>
