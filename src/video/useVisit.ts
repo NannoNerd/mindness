@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { backend } from '../data'
 import { connectPeer } from './peer'
-import { canOpen, type Host, type Room, type RoomAction } from './protocol'
+import { canOpen, type VisitTarget, type Room, type RoomAction } from './protocol'
 import { useTranscript } from './useTranscript'
 
-export function useVisit(host: Host | undefined, invitation: string | undefined) {
-  const doctor = Boolean(host)
+export function useVisit(target: VisitTarget) {
+  const { host, invitation } = target
+  const test = target.kind === 'test'
+  const isHost = invitation === undefined
   const [peerKey] = useState(() => crypto.randomUUID())
   const [room, setRoom] = useState<Room | null>(null)
   const [error, setError] = useState('')
@@ -28,7 +30,7 @@ export function useVisit(host: Host | undefined, invitation: string | undefined)
   const mounted = useRef(true)
   const lastContact = useRef(0)
   const start = useRef(0)
-  const transcript = useTranscript(doctor, {
+  const transcript = useTranscript(isHost, test, {
     send: command => peer.current?.send(command) ?? false,
     streams: () => ({
       local: media.current, remote: other.current,
@@ -40,11 +42,12 @@ export function useVisit(host: Host | undefined, invitation: string | undefined)
   const roomKey = session?.id ?? invitation
 
   async function rpc(action: RoomAction, request: string | null = null) {
-    if (!backend || !roomKey) throw Error('unavailable')
-    const response = await backend.rpc('video_room', {
-      p_key: roomKey, p_action: action, p_peer: peerKey,
-      p_patient: session?.patient_id ?? null, p_request: request,
-    }).abortSignal(AbortSignal.timeout(10000))
+    if (!backend || (!test && !roomKey)) throw Error('unavailable')
+    const shared = { p_action: action, p_peer: peerKey, p_request: request }
+    const query = test
+      ? backend.rpc('video_test_room', { ...shared, p_invitation: invitation ?? null })
+      : backend.rpc('video_room', { ...shared, p_key: roomKey!, p_patient: session?.patient_id ?? null })
+    const response = await query.abortSignal(AbortSignal.timeout(10000))
     if (response.error || !response.data) throw Error('unavailable')
     return response.data
   }
@@ -73,7 +76,7 @@ export function useVisit(host: Host | undefined, invitation: string | undefined)
     setBusy(false)
     setOpening(false)
     if (start.current) setSeconds(Math.floor((Date.now() - start.current) / 1000))
-    void rpc(doctor ? 'close' : 'leave').catch(() => {
+    void rpc(isHost ? 'close' : 'leave').catch(() => {
       if (mounted.current) setError('A mídia foi desligada. Não foi possível confirmar o encerramento da sala na nuvem.')
     })
   }
@@ -92,7 +95,9 @@ export function useVisit(host: Host | undefined, invitation: string | undefined)
       }
       setRoom(response)
       if (response.state === 'early') setError('A entrada abre 30 minutos antes do horário agendado.')
-      else if (response.state === 'busy') setError('Outra pessoa já ocupa esta vaga. Verifique com a médica e tente novamente.')
+      else if (response.state === 'busy') setError(test
+        ? (isHost ? 'Já existe uma chamada de teste ativa em outra aba.' : 'A sala de teste já tem um convidado.')
+        : 'Outra pessoa já ocupa esta vaga. Verifique com a médica e tente novamente.')
       else setError('')
     } catch {
       if (!mounted.current || run !== generation.current) return
@@ -108,10 +113,10 @@ export function useVisit(host: Host | undefined, invitation: string | undefined)
 
   useEffect(() => {
     mounted.current = true
-    if (invitation && window.location.hash.startsWith('#consulta=')) {
+    if (invitation && window.location.hash) {
       window.history.replaceState(window.history.state, '', window.location.pathname)
     }
-    if (session && canOpen(session, Date.now())) void update('open')
+    if ((test && isHost) || (session && canOpen(session, Date.now()))) void update('open')
     const unload = () => {
       if (peer.current) peer.current.send('leave')
       cleanup()
@@ -126,9 +131,9 @@ export function useVisit(host: Host | undefined, invitation: string | undefined)
 
   useEffect(() => {
     if (ended || busy || !room || !['empty', 'waiting', 'admitted'].includes(room.state)) return
-    const timer = window.setTimeout(() => void update(doctor ? 'watch' : 'wait'), token ? 9500 : 2600)
+    const timer = window.setTimeout(() => void update(isHost ? 'watch' : 'wait'), token ? 9500 : 2600)
     return () => window.clearTimeout(timer)
-  }, [room, token, ended, busy, doctor])
+  }, [room, token, ended, busy, isHost])
 
   useEffect(() => {
     if (!connected) return
@@ -139,7 +144,7 @@ export function useVisit(host: Host | undefined, invitation: string | undefined)
   useEffect(() => {
     if (!token || !local || !backend || stopped.current) return
     try {
-      const connection = connectPeer(backend, token, doctor, local, {
+      const connection = connectPeer(backend, token, isHost, local, {
         stream: stream => { other.current = stream; setRemote(stream) },
         command: command => {
           if (command === 'leave') finish()
@@ -151,9 +156,9 @@ export function useVisit(host: Host | undefined, invitation: string | undefined)
           start.current = Date.now()
           setConnected(true)
         },
-        disconnected: () => finish(doctor
+        disconnected: () => finish(isHost
           ? 'A chamada foi interrompida. Tente outra rede, reabra a sala e envie um novo convite.'
-          : 'A chamada foi interrompida. Tente outra rede e solicite um novo convite à médica.'),
+          : 'A chamada foi interrompida. Tente outra rede e solicite um novo convite.'),
       })
       peer.current = connection
       return () => { connection.close(); peer.current = null }
@@ -161,7 +166,7 @@ export function useVisit(host: Host | undefined, invitation: string | undefined)
       finish('Não foi possível iniciar a chamada. Confira a rede e use um navegador atualizado.')
       return
     }
-  }, [token, local, doctor])
+  }, [token, local, isHost])
 
   async function devices(video: boolean) {
     if (opening || stopped.current) return
@@ -198,7 +203,7 @@ export function useVisit(host: Host | undefined, invitation: string | undefined)
   }
 
   return {
-    room, busy, opening, error, local, remote, audible, visible, theirMic, theirCamera, connected, seconds,
+    test, isHost, room, busy, opening, error, local, remote, audible, visible, theirMic, theirCamera, connected, seconds,
     ended, transcript, update, devices, toggle, finish,
   }
 }

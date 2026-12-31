@@ -16,11 +16,12 @@ import { useResource } from './useResource'
 
 type Editor = { kind: 'session'; date: string; appointment?: Appointment } | { kind: 'patient'; patient: Patient | undefined }
 
-export function Workspace({ account, data, doctor = false, demo = false, signOut }: {
+export function Workspace({ account, data, doctor = false, administrator = false, demo = false, signOut }: {
   account: Account
   data: PracticeData
   demo?: boolean
   doctor?: boolean
+  administrator?: boolean
   signOut: () => Promise<void>
 }) {
   const { name, email } = account
@@ -31,6 +32,7 @@ export function Workspace({ account, data, doctor = false, demo = false, signOut
     week: startOfWeek(dayOf(now)), day: null,
   }))
   const [visit, setVisit] = useState<Appointment | null>(null)
+  const [testingCall, setTestingCall] = useState(false)
   const [editor, setEditor] = useState<Editor | null>(null)
   const [patientRevision, setPatientRevision] = useState(0)
   const [sessionRevision, setSessionRevision] = useState(0)
@@ -110,8 +112,17 @@ export function Workspace({ account, data, doctor = false, demo = false, signOut
     }
   }
 
+  const startTest = administrator && !demo ? () => {
+    setEditor(null)
+    setTestingCall(true)
+  } : undefined
+
+  if (startTest && testingCall) {
+    return <Visit target={{ kind: 'test' }} onBack={() => setTestingCall(false)} />
+  }
+
   if (doctor && visit && !demo) {
-    return <Visit host={{ session: visit, patient: byId.get(visit.patient_id)?.name ?? 'Paciente' }}
+    return <Visit target={{ kind: 'clinical', host: { session: visit, patient: byId.get(visit.patient_id)?.name ?? 'Paciente' } }}
       onBack={() => { setVisit(null); retry() }} />
   }
 
@@ -210,7 +221,7 @@ export function Workspace({ account, data, doctor = false, demo = false, signOut
             />
           )}
           {page === 'telemedicine' && !demo && (
-            <Telemedicine appointments={sessions.data ?? []} patients={byId} doctor={doctor}
+            <Telemedicine appointments={sessions.data ?? []} patients={byId} doctor={doctor} startTest={startTest}
               pending={sessions.pending || patients.pending} error={sessions.error || patients.error}
               week={agenda.week} today={today}
               goToWeek={day => setAgenda({ week: startOfWeek(day), day: null })}
@@ -238,6 +249,7 @@ export function Workspace({ account, data, doctor = false, demo = false, signOut
         <SessionEditor
           date={editor.date}
           online={page === 'telemedicine'}
+          startTest={startTest}
           openVideo={doctor && !demo ? row => { setEditor(null); setVisit(row) } : undefined}
           appointment={editor.appointment}
           patients={patients.data ?? []}

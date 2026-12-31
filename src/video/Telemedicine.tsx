@@ -6,12 +6,13 @@ import { Avatar, EmptyState, Icon, Loading, Status } from '../ui'
 import { canOpen } from './protocol'
 import './visit.css'
 
-export function Telemedicine({ appointments, patients, pending, error, doctor, week, today, add, goToWeek, edit, open, retry }: {
+export function Telemedicine({ appointments, patients, pending, error, doctor, startTest, week, today, add, goToWeek, edit, open, retry }: {
   appointments: Appointment[]
   patients: Map<string, Patient>
   pending: boolean
   error: boolean
   doctor: boolean
+  startTest: (() => void) | undefined
   week: string
   today: string
   add: () => void
@@ -26,15 +27,20 @@ export function Telemedicine({ appointments, patients, pending, error, doctor, w
     <>
       <div className="page-heading tele-heading">
         <h1>Telemedicina</h1>
-        <button className="button button-primary" onClick={add}><Icon name="plus-lg" /> Nova sessão online</button>
+        <div className="visit-actions">
+          {startTest && <button className="button button-primary" onClick={startTest}>
+            <Icon name="camera-video" /> Iniciar videochamada de teste
+          </button>}
+          <button className={startTest ? 'button button-secondary' : 'button button-primary'} onClick={add}><Icon name="plus-lg" /> Nova sessão online</button>
+        </div>
       </div>
       {testing && <EquipmentTest onClose={() => setTesting(false)} />}
       <section className="tele-intro">
         <span className="stage-icon"><Icon name="camera-video" /></span>
         <div>
-          <h2>Atendimentos por vídeo</h2>
+          <h2>{startTest ? 'Sala de teste da administração' : 'Atendimentos por vídeo'}</h2>
           <p>{doctor ? 'Clique em Iniciar videochamada, copie o convite e admita o paciente quando ele chegar.' :
-            'Você está na conta de administração. Para iniciar a videochamada, a médica deve entrar com a própria conta.'}</p>
+            'Convide outra pessoa para testar vídeo, áudio e transcrição. O teste não cria agendamento nem usa dados de pacientes.'}</p>
         </div>
         <button className="button button-secondary button-small" onClick={() => setTesting(true)}>
           <Icon name="mic" /> Testar câmera e microfone
@@ -71,7 +77,7 @@ export function Telemedicine({ appointments, patients, pending, error, doctor, w
                           <Icon name={available ? 'camera-video' : 'journal-text'} /> {available ? 'Iniciar videochamada' : 'Ver resumo'}
                         </button>
                       )}
-                      {!doctor && available && <span className="role-note"><Icon name="lock" /> Início pela médica</span>}
+                      {!doctor && available && <span className="role-note"><Icon name="lock" /> Consulta da médica</span>}
                       <button className="icon-button" aria-label={`Editar sessão de ${name}`} onClick={() => edit(row)}><Icon name="pencil" /></button>
                     </div>
                   </article>

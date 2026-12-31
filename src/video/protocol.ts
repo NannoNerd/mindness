@@ -9,6 +9,10 @@ export type Room = {
 }
 export type Summary = { body: string; revision: number; updated_at: string | null; conflict?: boolean }
 export type VideoFunctions = {
+  video_test_room: {
+    Args: { p_action: RoomAction; p_peer: string; p_invitation: string | null; p_request: string | null }
+    Returns: Room
+  }
   video_room: {
     Args: { p_action: RoomAction; p_key: string; p_peer: string; p_patient: string | null; p_request: string | null }
     Returns: Room
@@ -20,10 +24,17 @@ export type VideoFunctions = {
 }
 
 export type Host = { session: Appointment; patient: string }
+export type VisitTarget =
+  | { kind: 'clinical'; host: Host; invitation?: never }
+  | { kind: 'clinical'; invitation: string; host?: never }
+  | { kind: 'test'; invitation?: string; host?: never }
 export const guestOrigin = 'https://mindness.lovable.app'
-export const guestLink = (key: string) => guestOrigin + '/#consulta=' + key
-export const inviteFromHash = (hash: string) =>
-  /^#consulta=([a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12})$/i.exec(hash)?.[1] ?? null
+export const guestLink = (key: string, test = false) => guestOrigin + (test ? '/#teste=' : '/#consulta=') + key
+export function guestTarget(hash: string): VisitTarget | null {
+  const match = /^#(consulta|teste)=([a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12})$/i.exec(hash)
+  if (!match?.[2]) return null
+  return { kind: match[1]?.toLowerCase() === 'teste' ? 'test' : 'clinical', invitation: match[2] }
+}
 export const canOpen = (row: Appointment, now: number) =>
   row.format === 'online' && row.status === 'scheduled' && now < Date.parse(row.ends_at) + 3600000
 
@@ -49,8 +60,8 @@ export const commands = [
 ] as const
 export type Command = typeof commands[number]
 
-export function consentAfter(state: Consent, command: Command, senderIsDoctor: boolean): Consent {
-  if (senderIsDoctor) {
+export function consentAfter(state: Consent, command: Command, senderIsHost: boolean): Consent {
+  if (senderIsHost) {
     if (command === 'tx-request' && state === 'idle') return 'requested'
     if (command === 'tx-start' && state === 'accepted') return 'active'
     if (command === 'tx-stop' && ['requested', 'accepted', 'active'].includes(state)) return 'canceled'

@@ -108,10 +108,11 @@ export function PatientEditor({ patient, dismiss, save }: {
   )
 }
 
-export function SessionEditor({ appointment, online, openVideo, date, patients, patientsPending, patientsError, dismiss, addPatient, save }: {
+export function SessionEditor({ appointment, online, openVideo, startTest, date, patients, patientsPending, patientsError, dismiss, addPatient, save }: {
   appointment: Appointment | undefined
   online: boolean
   openVideo: ((row: Appointment) => void) | undefined
+  startTest: (() => void) | undefined
   date: string
   patients: Patient[]
   patientsPending: boolean
@@ -238,9 +239,6 @@ export function SessionEditor({ appointment, online, openVideo, date, patients, 
             <p>Você entra na sala para testar a câmera e enviar o convite. O paciente só entra quando você admitir.</p>
           </div>
         )}
-        {videoSession && online && !openVideo && (
-          <p className="notice"><Icon name="lock" /> A administração agenda o horário. A médica inicia a videochamada com a conta dela.</p>
-        )}
         {appointment?.format === 'online' && appointment.status === 'completed' && openVideo && !edited &&
           <button type="button" className="button button-secondary" onClick={() => openVideo(appointment)}>Ver resumo da sessão</button>}
         {videoSession && openVideo ? (
@@ -255,5 +253,15 @@ export function SessionEditor({ appointment, online, openVideo, date, patients, 
     )
   }
 
-  return <EditorDialog title={appointment ? 'Editar sessão' : online ? 'Nova sessão online' : 'Nova sessão'} dismiss={dismiss} busy={busy}>{body}</EditorDialog>
+  return <EditorDialog title={appointment ? 'Editar sessão' : online ? 'Nova sessão online' : 'Nova sessão'} dismiss={dismiss} busy={busy}>
+    {startTest && videoSession && !appointment && (
+      <div className="launch-block test-launch">
+        <button type="button" className="button button-secondary" disabled={busy} onClick={() => {
+          if (!edited || window.confirm('Abrir a sala de teste e sair sem salvar este agendamento?')) startTest()
+        }}><Icon name="camera-video" /> Iniciar videochamada de teste</button>
+        <p>O teste abre uma sala separada, sem paciente ou agendamento. Use o formulário para agendar uma consulta com a médica.</p>
+      </div>
+    )}
+    {body}
+  </EditorDialog>
 }

@@ -8,7 +8,7 @@ type Connection = {
   streams: () => { local: MediaStream | null; remote: MediaStream | null; offset: number }
 }
 
-export function useTranscript(doctor: boolean, connection: Connection) {
+export function useTranscript(isHost: boolean, test: boolean, connection: Connection) {
   const [consent, setConsent] = useState<Consent>('idle')
   const [phase, setPhase] = useState<Phase>('idle')
   const [error, setError] = useState('')
@@ -55,7 +55,7 @@ export function useTranscript(doctor: boolean, connection: Connection) {
 
   function change(command: Command, outgoing: boolean) {
     if (closed.current) return
-    const next = consentAfter(state.current, command, outgoing ? doctor : !doctor)
+    const next = consentAfter(state.current, command, outgoing ? isHost : !isHost)
     if (next === state.current) return
     if (outgoing && !connection.send(command)) {
       release()
@@ -65,7 +65,7 @@ export function useTranscript(doctor: boolean, connection: Connection) {
     }
     move(next)
     if (next === 'declined' || next === 'revoked' || next === 'canceled') release()
-    if (doctor && !outgoing && next === 'accepted') {
+    if (isHost && !outgoing && next === 'accepted') {
       const { local, remote, offset } = connection.streams()
       if (!input.current || !local || !remote) {
         cancel('Não foi possível acessar os dois microfones.')
@@ -83,7 +83,7 @@ export function useTranscript(doctor: boolean, connection: Connection) {
   }
 
   async function request() {
-    if (!doctor || closed.current || state.current !== 'idle' || input.current) return
+    if (!isHost || closed.current || state.current !== 'idle' || input.current) return
     setError('')
     setPhase('preparing')
     try {
@@ -110,8 +110,9 @@ export function useTranscript(doctor: boolean, connection: Connection) {
     try {
       const lines = await transcribe(parts, controller.signal, setProgress)
       if (controller.signal.aborted) return
+      const speaker = (part: SpeechPart) => test ? (part.speaker === 'Médica' ? 'Administração' : 'Convidado') : part.speaker
       const result = parts.map((part, i) => lines[i]
-        ? `[${stopwatch(part.second)}] ${part.speaker} · ${lines[i]}` : '').filter(Boolean).join('\n\n')
+        ? `[${stopwatch(part.second)}] ${speaker(part)} · ${lines[i]}` : '').filter(Boolean).join('\n\n')
       wipe(parts)
       setText(result)
       setPhase(result ? 'ready' : 'empty')
@@ -125,7 +126,7 @@ export function useTranscript(doctor: boolean, connection: Connection) {
     closed.current = true
     const voice = input.current
     input.current = null
-    const authorized = doctor && voice && state.current === 'active'
+    const authorized = isHost && voice && state.current === 'active'
     if (authorized && !interrupted) {
       const controller = new AbortController()
       job.current = controller
@@ -143,7 +144,7 @@ export function useTranscript(doctor: boolean, connection: Connection) {
   }
 
   function retry() {
-    if (phase !== 'failed' || !doctor) return
+    if (phase !== 'failed' || !isHost) return
     const controller = new AbortController()
     job.current = controller
     void run(chunks.current, controller)
@@ -157,18 +158,18 @@ export function useTranscript(doctor: boolean, connection: Connection) {
   }
 
   function download() {
-    if (!doctor || phase !== 'ready' || !text.trim()) return
+    if (!isHost || phase !== 'ready' || !text.trim()) return
     const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }))
     const link = document.createElement('a')
     link.href = url
-    link.download = 'transcricao-' + new Date().toISOString().slice(0, 10) + '.txt'
+    link.download = (test ? 'transcricao-teste-' : 'transcricao-') + new Date().toISOString().slice(0, 10) + '.txt'
     link.click()
     window.setTimeout(() => URL.revokeObjectURL(url), 30000)
     setDownloaded(true)
   }
 
   return {
-    phase, progress, consent, error, text, downloaded, retry, discard, request, finish, download,
+    isHost, test, phase, progress, consent, error, text, downloaded, retry, discard, request, finish, download,
     edit: (value: string) => { setText(value); setDownloaded(false) },
     protected: phase === 'processing' || phase === 'failed' || (phase === 'ready' && !downloaded),
     receive: (command: Command) => change(command, false),

@@ -32,9 +32,16 @@ A autenticação é compartilhada entre as duas versões. O perfil de acesso vem
 
 ## Atendimentos de telemedicina
 
-1. Em **Telemedicina → Nova sessão online**, escolha o paciente e o horário. A médica pode **Apenas agendar** ou **Agendar e iniciar videochamada**. Para uma sessão já marcada, use **Iniciar videochamada** na semana do atendimento. A administração agenda sessões e pode **Testar câmera e microfone**. Só a conta com a função `doctor` abre a sala, solicita a transcrição e acessa o resumo.
+1. Em **Telemedicina → Nova sessão online**, escolha o paciente e o horário. A médica pode **Apenas agendar** ou **Agendar e iniciar videochamada**. Para uma sessão já marcada, use **Iniciar videochamada** na semana do atendimento. A administração pode agendar sessões. A sala clínica, o pedido de transcrição de consultas e o resumo clínico são exclusivos da conta da médica.
 2. Na sala, use **Copiar link do paciente** e envie o convite por um canal privado. O link usa o domínio da Lovable, inclusive quando a médica está no Sites. O paciente acessa sem cadastro a partir de 30 minutos antes da sessão. A sala expira uma hora depois do fim agendado. Alterar o horário, paciente, modalidade ou situação invalida o convite.
 3. Ative os dispositivos. O paciente deve escolher **Pedir para entrar**. Confira a identidade por um canal conhecido e compare o código nas duas telas antes de **Admitir paciente**. Em caso de dúvida, use **Invalidar e gerar outro link**.
+
+### Videochamada de teste da administração
+
+1. Na conta de administração, abra **Telemedicina → Iniciar videochamada de teste**. O mesmo botão está em **Nova sessão online**. O teste não cria agendamento e dispensa cadastro de paciente.
+2. Selecione **Copiar link de teste** e abra o convite em outro aparelho. Mantenha a aba da administração aberta. Nos dois aparelhos, permita a câmera e o microfone. Use fones de ouvido se estiverem no mesmo ambiente.
+3. No segundo aparelho, selecione **Pedir para entrar**. Confira o código nas duas telas e clique em **Admitir convidado** na conta administrativa. Para testar a transcrição, use apenas informações fictícias, solicite autorização e confirme ou recuse pelo outro aparelho. Ao terminar, clique em **Encerrar → Confirmar e sair**.
+4. A sala de teste tem convite e controle de acesso próprios. A função `video_test_room` mantém uma vaga temporária por administrador, com identificadores aleatórios para a sala e os participantes. O convite perde a validade ao encerrar ou após 90 segundos sem contato da administração com o servidor. Nenhum dado clínico é associado ao teste. A transcrição autorizada é local e identifica Administração e Convidado.
 
 ### Transcrição opcional em português
 
@@ -48,7 +55,7 @@ A chamada usa WebRTC. O navegador consulta o STUN da Cloudflare para descobrir o
 
 ### Testes locais da telemedicina
 
-Após configurar os perfis em um banco local de testes vazio, aplique [o esquema de teste](tests/telemedicine.sql) e execute [os testes de integração](tests/telemedicine.integration.sql). O teste SQL usa uma transação que é revertida no final. A manutenção do banco da Lovable Cloud deve seguir o fluxo de migrações da Lovable. O comando `npm test` inclui os testes dos convites, horários, consentimento, descarte de áudio, transcrição local e composição do resumo.
+Após configurar os perfis em um banco local de testes vazio, aplique [o esquema de teste](tests/telemedicine.sql) e execute [os testes de integração](tests/telemedicine.integration.sql). Para a sala administrativa, aplique [o esquema da sala de teste](tests/video-test-room.sql) e execute [a integração de permissões e convites](tests/video-test-room.integration.sql). Os testes de integração usam transações revertidas no final. A manutenção do banco da Lovable Cloud deve seguir o fluxo de migrações da Lovable. O comando `npm test` inclui os testes dos convites, horários, consentimento, descarte de áudio, transcrição local e composição do resumo.
 
 ## Dados compartilhados entre o Sites e a Lovable
 

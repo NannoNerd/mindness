@@ -200,3 +200,19 @@
   .transcript-panel .button { align-self: stretch; }
   .tele-item .person { min-width: 130px; }
 }
+
+.test-launch { margin: 18px 22px 0; }
+.test-notice {
+  padding: 12px 16px; border-radius: 12px; background: var(--leaf); color: var(--forest-deep);
+  font-size: .87rem; font-weight: 550; line-height: 1.45;
+}
+.test-notice .bi { margin-right: 6px; }
+.tele-heading .visit-actions { justify-content: flex-end; }
+@media (max-width: 1030px) {
+  .page-heading.tele-heading { align-items: start; flex-direction: column; gap: 16px; }
+  .tele-heading .visit-actions { justify-content: start; }
+}
+@media (max-width: 650px) {
+  .tele-heading .visit-actions, .tele-heading .button { width: 100%; }
+  .tele-heading .button { white-space: normal; padding-block: 10px; }
+}

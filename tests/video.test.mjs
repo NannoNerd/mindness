@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { inviteFromHash, guestLink, canOpen, consentAfter, composeSummary, stopwatch } from '../src/video/protocol.ts'
+import { guestTarget, guestLink, canOpen, consentAfter, composeSummary, stopwatch } from '../src/video/protocol.ts'
 
 test('o convite é um segredo opaco no fragmento, sem dados clínicos ou parâmetros de consulta', () => {
   const key = randomUUID()
@@ -9,9 +9,9 @@ test('o convite é um segredo opaco no fragmento, sem dados clínicos ou parâme
   assert.equal(url.protocol, 'https:')
   assert.equal(url.search, '')
   assert.equal(url.pathname, '/')
-  assert.equal(inviteFromHash(url.hash), key)
+  assert.deepEqual(guestTarget(url.hash), { kind: 'clinical', invitation: key })
   for (const wrong of ['', '#consulta=', '#consulta=1', '#consulta=' + key + '&outro=x', '#access_token=' + key]) {
-    assert.equal(inviteFromHash(wrong), null)
+    assert.equal(guestTarget(wrong), null)
   }
 })
 
@@ -63,4 +63,16 @@ test('resumo local inclui somente os campos preenchidos e o tempo real', () => {
   const complete = composeSummary('02/01', 3012, 'Texto', 'Retorno')
   assert.ok(complete.includes('00:50:12'))
   assert.ok(complete.endsWith('Próximos passos\nRetorno'))
+})
+
+test('convites de teste abrem somente o fluxo administrativo e não trazem dados de consulta', () => {
+  const key = randomUUID()
+  const url = new URL(guestLink(key, true))
+  assert.equal(url.search, '')
+  assert.equal(url.hash, '#teste=' + key)
+  assert.deepEqual(guestTarget(url.hash), { kind: 'test', invitation: key })
+  assert.notEqual(url.href, guestLink(key))
+  for (const hash of ['#teste=', '#teste=admin', url.hash + '&consulta=' + key, url.hash + '#teste=' + key]) {
+    assert.equal(guestTarget(hash), null)
+  }
 })
